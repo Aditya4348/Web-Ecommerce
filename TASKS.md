@@ -55,15 +55,16 @@ Laravel masih instalasi baru: hanya model `User` + migration bawaan, belum ada `
 | Tabel | Kolom |
 |---|---|
 | `categories` | uuid id, name, slug (unique), icon_name, display_order, is_active, timestamps |
-| `products` | uuid id, category_id (FK), sku (unique), name, summary, description, base_price (decimal), sale_price (nullable), stock (unsigned int), image_url, is_popular, is_new, is_active, timestamps, softDeletes |
+| `products` | uuid id, category_id (FK), sku (unique), name, summary, description, base_price (decimal), sale_price (nullable), effective_price (generated: `COALESCE(sale_price, base_price)`), stock (unsigned int), image_url, is_popular, is_new, is_active, timestamps, softDeletes |
 | `product_images` *(opsional)* | uuid id, product_id (FK), image_url, display_order, is_primary |
 | `product_specs` | uuid id, product_id (FK, cascade on delete), spec_label, spec_value, display_order, timestamps |
 | `orders` | uuid id, order_number (unique, mis. `ORD-20261211-0001`), customer_name, customer_phone, customer_email (nullable), shipping_address, payment_method, subtotal, total, status (`pending`/`paid`/`cancelled`), timestamps |
 | `order_items` | uuid id, order_id (FK), product_id (FK), product_name, unit_price, quantity, line_total *(nama & harga disalin saat order dibuat)* |
 | `users` | tambah kolom `is_admin` (boolean) |
 
-- [ ] Buat migration semua tabel di atas.
-- [ ] Model memakai `HasUuids`, relasi, dan `casts` (harga & boolean).
+- [x] Buat migration semua tabel di atas.
+- [x] Index sesuai filter frontend: `products(name)`, `(is_active, category_id, effective_price)`, `(is_active, effective_price)`, `(is_active, stock)`, `(is_active, is_popular, created_at)`; `categories(is_active, display_order)`.
+- [x] Model memakai `HasUuids`, relasi, dan `casts` (harga & boolean).
 
 **Selesai jika:** `php artisan migrate:fresh` di SQLite lolos tanpa error.
 
