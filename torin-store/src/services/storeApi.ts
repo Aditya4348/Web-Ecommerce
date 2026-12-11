@@ -30,7 +30,6 @@ export interface CreateOrderPayload {
   paymentMethod?: string;
   items: {
     productId: string;
-    selectedVariant?: string;
     quantity: number;
   }[];
 }

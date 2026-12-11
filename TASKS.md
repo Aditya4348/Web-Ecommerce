@@ -5,7 +5,8 @@ Study Case: **"MiniShop" — Product Catalog & Cart**
 - Backend: `Backend-Toko/` (Laravel 13, PHP 8.3, SQLite)
 
 ## Asumsi
-- Stok dihitung **per produk** (tanpa varian/spesifikasi).
+- Stok dihitung **per produk** (tanpa varian).
+- Produk punya **spesifikasi** (label–nilai) yang tampil di tab "Spesifikasi" halaman detail.
 - Admin login memakai **token Sanctum**; pembeli tidak perlu login.
 - ID memakai **UUID** (sesuai tipe `id: string` di frontend).
 
@@ -24,6 +25,15 @@ Laravel masih instalasi baru: hanya model `User` + migration bawaan, belum ada `
 
 **Selesai jika:** `npm run lint` dan `npm run build` lolos, tidak ada lagi pemanggilan `/chat`.
 
+### FE-2. Hapus Varian Produk
+- [x] Hapus tipe `ProductVariant` serta `variants`/`colors` di `src/types/index.ts`.
+- [x] Hapus `selectedVariant` di `CreateOrderPayload` (`src/services/storeApi.ts`).
+- [x] Hapus pilihan warna & ukuran (state, helper `getAvailableSizes`, JSX) di `src/components/ProductDetail.tsx`.
+- [x] Spesifikasi (`ProductSpec`, tab "Spesifikasi") **dipertahankan**.
+- [ ] Perbarui `DOKUMENTASI_DATABASE.md` (masih memuat `product_variants` & `selected_variant`).
+
+**Selesai jika:** `npm run lint` dan `npm run build` lolos, tidak ada lagi referensi varian.
+
 > Catatan: admin, checkout ke API, pengecekan stok di cart, dan halaman "Order berhasil" belum masuk lingkup ini, tetapi wajib menurut PDF. Nanti dibuat task frontend tersendiri.
 
 ---
@@ -33,10 +43,10 @@ Laravel masih instalasi baru: hanya model `User` + migration bawaan, belum ada `
 ## Sprint 1 — Fondasi & Database
 
 ### BE-1.1 Setup API
-- [ ] `php artisan install:api` (membuat `routes/api.php` + memasang Sanctum).
-- [ ] Atur CORS untuk origin frontend (`http://localhost:5173`) via `config/cors.php` / env `FRONTEND_URL`.
-- [ ] Semua error dalam format JSON (`bootstrap/app.php`): 422 validasi, 404 tidak ditemukan, 401 belum login, 409 stok tidak cukup.
-- [ ] Endpoint `GET /api/health` → `{ "status": "ok" }`.
+- [x] `php artisan install:api` (membuat `routes/api.php` + memasang Sanctum).
+- [x] Atur CORS untuk origin frontend (`http://localhost:5173`) via `config/cors.php` / env `FRONTEND_URL`.
+- [x] Semua error dalam format JSON (`bootstrap/app.php`): 422 validasi, 404 tidak ditemukan, 401 belum login, 409 stok tidak cukup.
+- [x] Endpoint `GET /api/health` → `{ "status": "ok" }`.
 
 **Selesai jika:** health check jalan dan request dari frontend tidak terblokir CORS.
 
@@ -47,6 +57,7 @@ Laravel masih instalasi baru: hanya model `User` + migration bawaan, belum ada `
 | `categories` | uuid id, name, slug (unique), icon_name, display_order, is_active, timestamps |
 | `products` | uuid id, category_id (FK), sku (unique), name, summary, description, base_price (decimal), sale_price (nullable), stock (unsigned int), image_url, is_popular, is_new, is_active, timestamps, softDeletes |
 | `product_images` *(opsional)* | uuid id, product_id (FK), image_url, display_order, is_primary |
+| `product_specs` | uuid id, product_id (FK, cascade on delete), spec_label, spec_value, display_order, timestamps |
 | `orders` | uuid id, order_number (unique, mis. `ORD-20261211-0001`), customer_name, customer_phone, customer_email (nullable), shipping_address, payment_method, subtotal, total, status (`pending`/`paid`/`cancelled`), timestamps |
 | `order_items` | uuid id, order_id (FK), product_id (FK), product_name, unit_price, quantity, line_total *(nama & harga disalin saat order dibuat)* |
 | `users` | tambah kolom `is_admin` (boolean) |
@@ -59,6 +70,7 @@ Laravel masih instalasi baru: hanya model `User` + migration bawaan, belum ada `
 ### BE-1.3 Factory & Seeder
 - [ ] `CategorySeeder`: 4–5 kategori.
 - [ ] `ProductSeeder`: 10–15 produk, gambar URL dummy (mis. picsum), stok bervariasi — minimal 1 produk stok 0 dan 1 produk stok kecil (1–2).
+- [ ] Setiap produk diberi 3–5 spesifikasi (mis. Material, Berat, Dimensi, Garansi) lewat `ProductSpecFactory`.
 - [ ] `AdminSeeder`: 1 akun admin, kredensial dari `.env` (didokumentasikan di `.env.example`), bukan hardcode.
 
 **Selesai jika:** setelah `migrate:fresh --seed` katalog langsung berisi data.
@@ -83,8 +95,10 @@ Laravel masih instalasi baru: hanya model `User` + migration bawaan, belum ada `
 - [ ] Setiap produk berisi `stock` (angka) dan `is_in_stock`.
 
 ### BE-2.3 `GET /api/products/{id}`
-- [ ] Detail produk + kategori + gambar; 404 jika tidak ada/tidak aktif.
-- [ ] Pakai API Resource (`ProductResource`, `CategoryResource`).
+- [ ] Detail produk + kategori + gambar + **`specifications`** (urut `display_order`); 404 jika tidak ada/tidak aktif.
+- [ ] Bentuk tiap spesifikasi sesuai tipe `ProductSpec` frontend: `{ id, product_id, spec_label, spec_value, display_order }`.
+- [ ] Pakai API Resource (`ProductResource`, `CategoryResource`, `ProductSpecResource`).
+- [ ] Endpoint list (`GET /api/products`) **tidak** memuat spesifikasi agar ringan.
 
 **Selesai jika:** setiap kombinasi filter memberi hasil benar (Feature test).
 
@@ -118,6 +132,8 @@ Laravel masih instalasi baru: hanya model `User` + migration bawaan, belum ada `
 ### BE-4.2 CRUD Produk
 - [ ] `GET /api/admin/products` (termasuk nonaktif), `POST`, `GET {id}`, `PUT/PATCH {id}`, `DELETE {id}` (soft delete).
 - [ ] Validasi `StoreProductRequest` / `UpdateProductRequest`: sku unik, harga ≥ 0, `sale_price` < `base_price`, stok ≥ 0, `category_id` harus ada.
+- [ ] Spesifikasi dikirim bersama produk saat create/update: `specifications: [{ spec_label, spec_value, display_order? }]`; saat update, daftar spesifikasi lama diganti (sync) di dalam transaksi.
+- [ ] Validasi spesifikasi: `specifications` array opsional, `spec_label` & `spec_value` wajib string maks 100/255.
 - [ ] *(Opsional)* CRUD kategori.
 
 ### BE-4.3 Order (Admin)

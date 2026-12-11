@@ -16,7 +16,6 @@ import type {
   Product,
   ProductDetail as ProductDetailData,
   ProductDetailView,
-  ProductVariant,
 } from '../types';
 import { formatRupiah } from '../utils/formatters';
 import { ProductCard } from './ProductCard';
@@ -32,30 +31,7 @@ interface ProductDetailProps {
 
 
 
-function getAvailableSizes(variants: ProductVariant[], colorName: string) {
-  return [
-    ...new Set(
-      variants
-        .filter((variant) => variant.color_name === colorName)
-        .map((variant) => variant.size_label)
-        .filter((size): size is string => Boolean(size)),
-    ),
-  ];
-}
-
 function toProductDetailView(product: ProductDetailData): ProductDetailView {
-  const colors: ProductDetailView['colors'] = [];
-
-  for (const variant of product.variants ?? []) {
-    if (variant.color_name && !colors.some((color) => color.name === variant.color_name)) {
-      colors.push({
-        name: variant.color_name,
-        hex: variant.color_hex ?? '#000000',
-      });
-    }
-
-  }
-
   return {
     id: product.id,
     name: product.name,
@@ -71,8 +47,6 @@ function toProductDetailView(product: ProductDetailData): ProductDetailView {
     description: product.summary ?? product.description ?? '',
     fullDescription: product.description,
     inStock: product.is_in_stock,
-    colors,
-    variants: product.variants ?? [],
     specifications: (product.specifications ?? []).map((spec) => ({
       label: spec.spec_label,
       value: spec.spec_value,
@@ -96,8 +70,6 @@ export const ProductDetail: React.FC<ProductDetailProps> = ({
 
   console.log("productDetail", product)
   const [selectedImage, setSelectedImage] = useState('');
-  const [selectedColor, setSelectedColor] = useState('');
-  const [selectedSize, setSelectedSize] = useState('');
   const [quantity, setQuantity] = useState<number>(1);
   const [activeTab, setActiveTab] = useState<'desc' | 'specs' | 'shipping'>('desc');
   const [isCopied, setIsCopied] = useState(false);
@@ -110,17 +82,11 @@ export const ProductDetail: React.FC<ProductDetailProps> = ({
     setPrevProduct(product);
     if (product) {
       setSelectedImage(product.gallery[0] ?? product.image);
-      const initialColor = product.colors[0]?.name ?? '';
-      setSelectedColor(initialColor);
-      setSelectedSize(getAvailableSizes(product.variants, initialColor)[0] ?? '');
       setQuantity(1);
     }
   }
 
   const images = product?.gallery.length ? product.gallery : product ? [product.image] : [];
-  const availableSizes = product
-    ? getAvailableSizes(product.variants, selectedColor)
-    : [];
 
   // Related products from same category, excluding current product
   const relatedProducts = product
@@ -318,63 +284,6 @@ export const ProductDetail: React.FC<ProductDetailProps> = ({
                 )}
               </div>
             </div>
-
-            {/* Color Selector */}
-            {product.colors && product.colors.length > 0 && (
-              <div className="space-y-2.5">
-                <div className="flex justify-between text-xs">
-                  <span className="font-semibold text-neutral-900">Pilihan Warna:</span>
-                  <span className="text-neutral-500 font-medium">{selectedColor}</span>
-                </div>
-              <div className="flex gap-2">
-                  {product.colors.map((c) => (
-                    <button
-                      key={c.name}
-                      onClick={() => {
-                        setSelectedColor(c.name);
-                        setSelectedSize(getAvailableSizes(product.variants, c.name)[0] ?? '');
-                      }}
-                      className={`flex items-center gap-2 px-3 py-2 rounded-xl border text-xs font-medium transition-all cursor-pointer ${
-                        selectedColor === c.name
-                          ? 'border-neutral-950 bg-neutral-950 text-white shadow-xs'
-                          : 'border-neutral-200 bg-white text-neutral-800 hover:border-neutral-300'
-                      }`}
-                    >
-                      <span
-                        className="w-3.5 h-3.5 rounded-full border border-black/10 shrink-0"
-                        style={{ backgroundColor: c.hex }}
-                      />
-                      <span>{c.name}</span>
-                    </button>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {/* Size Selector */}
-            {availableSizes.length > 0 && (
-              <div className="space-y-2.5">
-                <div className="flex justify-between text-xs">
-                  <span className="font-semibold text-neutral-900">Pilihan Ukuran:</span>
-                  <span className="text-neutral-400 underline cursor-pointer text-[11px]">Panduan Ukuran</span>
-                </div>
-                <div className="flex flex-wrap gap-2">
-                  {availableSizes.map((sz) => (
-                    <button
-                      key={sz}
-                      onClick={() => setSelectedSize(sz)}
-                      className={`min-w-11 h-10 px-3 rounded-xl border text-xs font-semibold font-mono transition-all cursor-pointer ${
-                        selectedSize === sz
-                          ? 'border-neutral-950 bg-neutral-950 text-white'
-                          : 'border-neutral-200 bg-white text-neutral-800 hover:border-neutral-300'
-                      }`}
-                    >
-                      {sz}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            )}
 
             {/* Quantity and Add to Cart Buttons */}
             <div className="space-y-3 pt-2">

@@ -26,17 +26,6 @@ export interface ProductSpec {
   display_order: number;
 }
 
-// 4. ProductVariant (singular lebih disarankan untuk representasi 1 item array)
-export interface ProductVariant {
-  id: string;
-  product_id: string;
-  color_name: string | null;
-  color_hex: string | null;
-  size_label: string | null;
-  sku_variant: string | null;
-  stock_quantity: number;
-}
-
 // 5. Base Product (untuk response endpoint "Product All")
 export interface Product {
   id: string;
@@ -62,7 +51,6 @@ export interface ProductDetail extends Product {
   summary: string;
   created_at: string;
   updated_at: string;
-  variants: ProductVariant[];
   specifications: ProductSpec[]; // Diperbaiki dari "specs" menjadi "specifications"
 }
 
@@ -82,8 +70,6 @@ export interface ProductDetailView {
   description: string;
   fullDescription?: string;
   inStock: boolean;
-  colors: { name: string; hex: string }[];
-  variants: ProductVariant[];
   specifications: { label: string; value: string }[];
 }
 
