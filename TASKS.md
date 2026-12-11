@@ -69,10 +69,10 @@ Laravel masih instalasi baru: hanya model `User` + migration bawaan, belum ada `
 **Selesai jika:** `php artisan migrate:fresh` di SQLite lolos tanpa error.
 
 ### BE-1.3 Factory & Seeder
-- [ ] `CategorySeeder`: 4–5 kategori.
-- [ ] `ProductSeeder`: 10–15 produk, gambar URL dummy (mis. picsum), stok bervariasi — minimal 1 produk stok 0 dan 1 produk stok kecil (1–2).
-- [ ] Setiap produk diberi 3–5 spesifikasi (mis. Material, Berat, Dimensi, Garansi) lewat `ProductSpecFactory`.
-- [ ] `AdminSeeder`: 1 akun admin, kredensial dari `.env` (didokumentasikan di `.env.example`), bukan hardcode.
+- [x] `CategorySeeder`: 4–5 kategori.
+- [x] `ProductSeeder`: 10–15 produk, gambar URL dummy (mis. picsum), stok bervariasi — minimal 1 produk stok 0 dan 1 produk stok kecil (1–2).
+- [x] Setiap produk diberi 3–5 spesifikasi (mis. Material, Berat, Dimensi, Garansi) lewat `ProductSpecFactory`.
+- [x] `AdminSeeder`: 1 akun admin, kredensial dari `.env` (didokumentasikan di `.env.example`), bukan hardcode.
 
 **Selesai jika:** setelah `migrate:fresh --seed` katalog langsung berisi data.
 
@@ -81,25 +81,25 @@ Laravel masih instalasi baru: hanya model `User` + migration bawaan, belum ada `
 ## Sprint 2 — API Katalog (Publik)
 
 ### BE-2.1 `GET /api/categories`
-- [ ] Hanya kategori aktif, urut `display_order`, dengan jumlah produk (`withCount`).
-- [ ] Bentuk response sesuai tipe `Category` di frontend.
+- [x] Hanya kategori aktif, urut `display_order`, dengan jumlah produk (`withCount`).
+- [x] Bentuk response sesuai tipe `Category` di frontend.
 
 ### BE-2.2 `GET /api/products`
-- [ ] Parameter: `search` (nama), `category` (id/slug), `minPrice`, `maxPrice`, `onlyInStock`, `sortBy` (`featured`/`price-asc`/`price-desc`), `page`, `limit`.
-- [ ] Filter & sort harga memakai harga efektif `COALESCE(sale_price, base_price)`.
-- [ ] Validasi lewat FormRequest `ProductIndexRequest`.
-- [ ] Response **sama dengan `PaginatedResponse` frontend**:
+- [x] Parameter: `search` (nama), `category` (id/slug), `minPrice`, `maxPrice`, `onlyInStock`, `sortBy` (`featured`/`price-asc`/`price-desc`), `page`, `limit`.
+- [x] Filter & sort harga memakai harga efektif `COALESCE(sale_price, base_price)`.
+- [x] Validasi lewat FormRequest `ProductIndexRequest`.
+- [x] Response **sama dengan `PaginatedResponse` frontend**:
   ```json
   { "data": [], "meta": { "total": 0, "page": 1, "limit": 12, "totalPages": 0, "hasNextPage": false, "hasPrevPage": false } }
   ```
   (berbeda dari pagination bawaan Laravel → buat helper/Resource Collection sendiri)
-- [ ] Setiap produk berisi `stock` (angka) dan `is_in_stock`.
+- [x] Setiap produk berisi `stock` (angka) dan `is_in_stock`.
 
 ### BE-2.3 `GET /api/products/{id}`
-- [ ] Detail produk + kategori + gambar + **`specifications`** (urut `display_order`); 404 jika tidak ada/tidak aktif.
-- [ ] Bentuk tiap spesifikasi sesuai tipe `ProductSpec` frontend: `{ id, product_id, spec_label, spec_value, display_order }`.
-- [ ] Pakai API Resource (`ProductResource`, `CategoryResource`, `ProductSpecResource`).
-- [ ] Endpoint list (`GET /api/products`) **tidak** memuat spesifikasi agar ringan.
+- [x] Detail produk + kategori + gambar + **`specifications`** (urut `display_order`); 404 jika tidak ada/tidak aktif.
+- [x] Bentuk tiap spesifikasi sesuai tipe `ProductSpec` frontend: `{ id, product_id, spec_label, spec_value, display_order }`.
+- [x] Pakai API Resource (`ProductResource`, `CategoryResource`, `ProductSpecResource`).
+- [x] Endpoint list (`GET /api/products`) **tidak** memuat spesifikasi agar ringan.
 
 **Selesai jika:** setiap kombinasi filter memberi hasil benar (Feature test).
 
