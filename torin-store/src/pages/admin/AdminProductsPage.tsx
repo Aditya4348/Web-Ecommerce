@@ -43,19 +43,19 @@ export const AdminProductsPage: React.FC = () => {
     <div className="space-y-6 text-left">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-xl font-bold tracking-tight text-neutral-950">Produk</h1>
-          <p className="text-xs text-neutral-500">Kelola katalog, harga, stok, dan spesifikasi.</p>
+          <h1 className="text-xl font-bold tracking-tight text-ink">Produk</h1>
+          <p className="text-xs text-muted">Kelola katalog, harga, stok, dan spesifikasi.</p>
         </div>
         <Link
           to="/admin/products/new"
-          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-neutral-950 text-white text-xs font-semibold hover:bg-neutral-800"
+          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-primary text-white text-xs font-semibold hover:bg-primary-hover"
         >
           <Plus className="w-4 h-4" /> Tambah Produk
         </Link>
       </div>
 
       {notice && (
-        <p role="status" className="rounded-xl border border-neutral-200 bg-white px-4 py-3 text-xs text-neutral-700">
+        <p role="status" className="rounded-xl border border-line bg-white px-4 py-3 text-xs text-ink">
           {notice}
         </p>
       )}
@@ -63,17 +63,17 @@ export const AdminProductsPage: React.FC = () => {
       <div className="flex flex-col md:flex-row gap-3">
         <form onSubmit={handleSearch} className="flex-1 flex gap-2">
           <div className="relative flex-1">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-neutral-400" />
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted" />
             <input
               type="search"
               aria-label="Cari produk"
               placeholder="Cari nama atau SKU..."
               value={searchInput}
               onChange={(e) => setSearchInput(e.target.value)}
-              className="w-full rounded-xl border border-neutral-200 bg-white pl-9 pr-3 py-2.5 text-sm focus:outline-none focus:border-neutral-900"
+              className="w-full rounded-xl border border-line bg-white pl-9 pr-3 py-2.5 text-sm focus:outline-none focus:border-primary"
             />
           </div>
-          <button type="submit" className="px-4 rounded-xl border border-neutral-200 bg-white text-xs font-semibold cursor-pointer">
+          <button type="submit" className="px-4 rounded-xl border border-line bg-white text-xs font-semibold cursor-pointer">
             Cari
           </button>
         </form>
@@ -81,7 +81,7 @@ export const AdminProductsPage: React.FC = () => {
           aria-label="Filter kategori"
           value={query.category_id ?? ''}
           onChange={(e) => updateQuery({ category_id: e.target.value || undefined })}
-          className="rounded-xl border border-neutral-200 bg-white px-3 py-2.5 text-sm"
+          className="rounded-xl border border-line bg-white px-3 py-2.5 text-sm"
         >
           <option value="">Semua kategori</option>
           {categories.data?.map((c) => (
@@ -94,7 +94,7 @@ export const AdminProductsPage: React.FC = () => {
           aria-label="Filter status"
           value={query.status ?? ''}
           onChange={(e) => updateQuery({ status: (e.target.value || undefined) as AdminProductQuery['status'] })}
-          className="rounded-xl border border-neutral-200 bg-white px-3 py-2.5 text-sm"
+          className="rounded-xl border border-line bg-white px-3 py-2.5 text-sm"
         >
           <option value="">Semua status</option>
           <option value="active">Aktif</option>
@@ -102,18 +102,18 @@ export const AdminProductsPage: React.FC = () => {
         </select>
       </div>
 
-      <div className="bg-white rounded-2xl border border-neutral-200/80 p-4">
+      <div className="bg-white rounded-2xl border border-line p-4">
         {products.isPending ? (
           <LoadingState />
         ) : products.isError ? (
           <ErrorState message={`Gagal memuat produk: ${products.error.message}`} />
         ) : products.data.data.length === 0 ? (
-          <p className="py-12 text-center text-sm text-neutral-500">Tidak ada produk yang cocok.</p>
+          <p className="py-12 text-center text-sm text-muted">Tidak ada produk yang cocok.</p>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full min-w-[720px] text-xs">
               <thead>
-                <tr className="border-b border-neutral-200 text-left text-neutral-500">
+                <tr className="border-b border-line text-left text-muted">
                   <th className="py-2 pr-3 font-medium">Produk</th>
                   <th className="py-2 pr-3 font-medium">Kategori</th>
                   <th className="py-2 pr-3 font-medium text-right">Harga</th>
@@ -122,7 +122,7 @@ export const AdminProductsPage: React.FC = () => {
                   <th className="py-2 font-medium text-right">Aksi</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-neutral-100">
+              <tbody className="divide-y divide-line">
                 {products.data.data.map((product) => (
                   <tr key={product.id}>
                     <td className="py-3 pr-3">
@@ -130,19 +130,19 @@ export const AdminProductsPage: React.FC = () => {
                         <img
                           src={product.images[0]?.image_url ?? product.image_url ?? undefined}
                           alt=""
-                          className="w-10 h-10 rounded-lg object-cover bg-neutral-100 shrink-0"
+                          className="w-10 h-10 rounded-lg object-cover bg-canvas shrink-0"
                         />
                         <div className="min-w-0">
-                          <p className="font-semibold text-neutral-900 line-clamp-1">{product.name}</p>
-                          <p className="font-mono text-[11px] text-neutral-400">{product.sku}</p>
+                          <p className="font-semibold text-ink line-clamp-1">{product.name}</p>
+                          <p className="font-mono text-[11px] text-muted">{product.sku}</p>
                         </div>
                       </div>
                     </td>
-                    <td className="py-3 pr-3 text-neutral-600">{product.category?.name}</td>
+                    <td className="py-3 pr-3 text-muted">{product.category?.name}</td>
                     <td className="py-3 pr-3 text-right">
                       <span className="font-semibold">{formatRupiah(getEffectivePrice(product))}</span>
                       {product.sale_price !== null && (
-                        <span className="block text-[11px] text-neutral-400 line-through">{formatRupiah(product.base_price)}</span>
+                        <span className="block text-[11px] text-muted line-through">{formatRupiah(product.base_price)}</span>
                       )}
                     </td>
                     <td className={`py-3 pr-3 text-right font-semibold ${product.stock === 0 ? 'text-red-600' : ''}`}>
@@ -154,7 +154,7 @@ export const AdminProductsPage: React.FC = () => {
                     <td className="py-3 text-right whitespace-nowrap">
                       <Link
                         to={`/admin/products/${product.id}/edit`}
-                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-neutral-700 hover:bg-neutral-100"
+                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-ink hover:bg-canvas"
                       >
                         <Pencil className="w-3.5 h-3.5" /> Edit
                       </Link>

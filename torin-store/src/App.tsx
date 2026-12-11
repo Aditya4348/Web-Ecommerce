@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import type { Category, FilterState, Product } from './types';
 import { Header } from './components/Header';
 import { Banner } from './components/Banner';
@@ -8,24 +8,31 @@ import { ProductGrid } from './components/ProductGrid';
 import { ProductDetail } from './components/ProductDetail';
 import { CartDrawer } from './components/CartDrawer';
 import { Footer } from './components/Footer';
+import { BottomNav, SideNav } from './components/SideNav';
 import { SlidersHorizontal } from 'lucide-react';
 import { Link, Route, Routes, useLocation, useNavigate, useParams } from 'react-router';
 import { useCategoriesQuery, useProductsQuery } from './hooks/useStoreQueries';
 import { useCart } from './hooks/useCart';
 import { CheckoutPage } from './pages/CheckoutPage';
 import { OrderSuccessPage } from './pages/OrderSuccessPage';
+import { FavoritesPage } from './pages/FavoritesPage';
+import { TrackOrderPage } from './pages/TrackOrderPage';
 import { AdminRoutes } from './pages/admin/AdminRoutes';
+import { PRICE_LIMIT } from './utils/catalog';
 
 // Opsi "Semua Kategori" tidak dikirim backend, jadi ditambahkan di sisi client
 const ALL_CATEGORY: Category = { id: 'all', name: 'Semua Kategori', icon_name: 'LayoutGrid' };
+
+const PRODUCTS_PER_PAGE = 12;
 
 const INITIAL_FILTERS: FilterState = {
   searchQuery: '',
   selectedCategory: 'all',
   minPrice: 0,
-  maxPrice: 3000000,
+  maxPrice: PRICE_LIMIT,
   onlyInStock: false,
   sortBy: 'featured',
+  page: 1,
 };
 
 /** Halaman detail: ambil id dari URL `/products/:id`. */
@@ -34,19 +41,21 @@ function ProductDetailRoute(props: Omit<React.ComponentProps<typeof ProductDetai
   return <ProductDetail key={id} productId={id} {...props} />;
 }
 
-function PlaceholderPage({ title, description }: { title: string; description: string }) {
+function NotFoundPage() {
   return (
-    <main className="flex-1 max-w-3xl mx-auto w-full px-4 py-20 text-center space-y-3">
-      <h1 className="text-xl font-bold text-neutral-900">{title}</h1>
-      <p className="text-sm text-neutral-500">{description}</p>
-      <Link to="/" className="inline-block text-sm font-semibold text-neutral-900 underline">
-        Kembali ke katalog
+    <div className="max-w-3xl mx-auto w-full py-20 text-center space-y-3">
+      <h1 className="text-xl font-bold text-ink">Halaman tidak ditemukan</h1>
+      <p className="text-sm text-muted">Alamat yang Anda buka tidak tersedia.</p>
+      <Link to="/" className="inline-block text-sm font-semibold text-primary hover:underline">
+        Kembali ke beranda
       </Link>
-    </main>
+    </div>
   );
 }
 
-/** Halaman toko (katalog, detail, checkout, konfirmasi) dengan header, footer, dan cart. */
+const scrollToId = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+/** Halaman toko dengan header, navigasi samping/bawah, footer, dan keranjang. */
 function Storefront() {
   const navigate = useNavigate();
   const location = useLocation();
@@ -56,55 +65,130 @@ function Storefront() {
   const [isMobileFilterOpen, setIsMobileFilterOpen] = useState(false);
 
   const DataCategory = useCategoriesQuery();
-
   const DataProduct = useProductsQuery({
     search: filters.searchQuery.trim() || undefined,
     category: filters.selectedCategory === 'all' ? undefined : filters.selectedCategory,
     minPrice: filters.minPrice,
-    maxPrice: filters.maxPrice,
+    maxPrice: filters.maxPrice >= PRICE_LIMIT ? undefined : filters.maxPrice,
     onlyInStock: filters.onlyInStock,
     sortBy: filters.sortBy,
+    page: filters.page,
+    limit: PRODUCTS_PER_PAGE,
   });
   const products = DataProduct.data?.data ?? [];
-  const categories = useMemo(
-    () => [ALL_CATEGORY, ...(DataCategory.data ?? [])],
+
+  // Produk populer acak untuk hero (dipilih sekali per kunjungan, tidak berganti saat filter berubah)
+  const FeaturedQuery = useProductsQuery({ sortBy: 'featured', limit: 24 });
+  const [heroSeed] = useState(() => Math.random());
+  const heroProduct = useMemo(() => {
+    const popular = (FeaturedQuery.data?.data ?? []).filter((p) => p.is_popular && p.stock > 0 && p.images[0]?.image_url);
+    return popular.length > 0 ? popular[Math.floor(heroSeed * popular.length)] : undefined;
+  }, [FeaturedQuery.data, heroSeed]);
+  const categories = useMemo(() => [ALL_CATEGORY, ...(DataCategory.data ?? [])], [DataCategory.data]);
+  const totalProducts = useMemo(
+    () => DataCategory.data?.reduce((sum, category) => sum + (category.CategoryCount ?? 0), 0),
     [DataCategory.data],
   );
 
-  // Handle filter changes
+  // Link "/#kategori" dari navigasi: gulir ke bagian kategori
+  useEffect(() => {
+    if (location.pathname === '/' && location.hash) {
+      scrollToId(location.hash.slice(1));
+    }
+  }, [location.pathname, location.hash]);
+
+  // Perubahan filter apa pun kembali ke halaman 1, kecuali yang mengubah halaman
   const handleFilterChange = (newFilters: Partial<FilterState>) => {
-    // If user searches while on a product detail page, go back to catalog to see results
     if (newFilters.searchQuery !== undefined && location.pathname !== '/') {
       navigate('/');
     }
-    setFilters((prev) => ({ ...prev, ...newFilters }));
+    setFilters((prev) => ({ ...prev, ...newFilters, page: newFilters.page ?? 1 }));
   };
 
-  // Reset filters
-  const handleResetFilters = () => {
-    setFilters(INITIAL_FILTERS);
-  };
+  const handleResetFilters = () => setFilters(INITIAL_FILTERS);
 
   const openProduct = (product: Product) => {
     navigate(`/products/${product.id}`);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  // Cart: jumlah otomatis dibatasi stok di CartContext
+  // Jumlah otomatis dibatasi stok di CartContext
   const handleAddToCart = (product: Product, quantity: number = 1) => {
     addItem(product, quantity);
   };
 
-  const scrollToProducts = () => {
-    const el = document.getElementById('products-section');
-    if (el) {
-      el.scrollIntoView({ behavior: 'smooth' });
-    }
-  };
+  const catalog = (
+    <div className="space-y-6">
+      <Banner
+        onExploreClick={() => scrollToId('products-section')}
+        productCount={totalProducts}
+        featuredProduct={heroProduct}
+        onSelectProduct={openProduct}
+      />
+
+      {DataCategory.isError && (
+        <p role="alert" className="text-xs text-red-600">Gagal memuat kategori: {DataCategory.error.message}</p>
+      )}
+      <CategoryBar
+        categories={categories}
+        selectedCategory={filters.selectedCategory}
+        onSelectCategory={(categoryId) => {
+          handleFilterChange({ selectedCategory: categoryId });
+          scrollToId('products-section');
+        }}
+      />
+
+      <section id="products-section" className="scroll-mt-24">
+        <div className="lg:hidden mb-4">
+          <button
+            type="button"
+            onClick={() => setIsMobileFilterOpen((open) => !open)}
+            aria-expanded={isMobileFilterOpen}
+            className="w-full h-11 flex items-center justify-center gap-2 rounded-xl bg-surface border border-line text-sm font-semibold text-ink cursor-pointer"
+          >
+            <SlidersHorizontal className="w-4 h-4" />
+            {isMobileFilterOpen ? 'Tutup filter' : 'Filter & urutkan'}
+          </button>
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-[260px_1fr] gap-6 items-start">
+          <div className={`${isMobileFilterOpen ? 'block' : 'hidden'} lg:block`}>
+            <FilterSidebar
+              categories={categories}
+              filters={filters}
+              onFilterChange={handleFilterChange}
+              onResetFilters={handleResetFilters}
+            />
+          </div>
+
+          <div className="min-w-0">
+            {DataProduct.isPending ? (
+              <p className="py-16 text-center text-sm text-muted">Memuat produk...</p>
+            ) : DataProduct.isError ? (
+              <p role="alert" className="py-16 text-center text-sm text-red-600">
+                Gagal memuat produk: {DataProduct.error.message}
+              </p>
+            ) : (
+              <ProductGrid
+                products={products}
+                meta={DataProduct.data.meta}
+                onPageChange={(page) => {
+                  handleFilterChange({ page });
+                  scrollToId('products-section');
+                }}
+                onResetFilters={handleResetFilters}
+                onAddToCart={(product) => handleAddToCart(product, 1)}
+                onSelectProduct={openProduct}
+              />
+            )}
+          </div>
+        </div>
+      </section>
+    </div>
+  );
 
   return (
-    <div className="min-h-screen bg-[#fafaf9] flex flex-col font-sans text-neutral-900 selection:bg-neutral-900 selection:text-white">
-      {/* 1. Header with prominent Search & Cart */}
+    <div className="min-h-screen bg-canvas flex flex-col font-sans text-ink selection:bg-primary selection:text-white">
       <Header
         searchQuery={filters.searchQuery}
         onSearchChange={(query) => handleFilterChange({ searchQuery: query })}
@@ -116,102 +200,40 @@ function Storefront() {
         }}
       />
 
-      <Routes>
-        <Route
-          path="/products/:id"
-          element={
-            <ProductDetailRoute
-              allProducts={products}
-              onBack={() => navigate('/')}
-              onAddToCart={handleAddToCart}
-              onSelectProduct={openProduct}
-            />
-          }
-        />
-        <Route path="/checkout" element={<CheckoutPage />} />
-        <Route path="/orders/:orderNumber" element={<OrderSuccessPage />} />
-        <Route
-          path="*"
-          element={<PlaceholderPage title="Halaman tidak ditemukan" description="Alamat yang Anda buka tidak tersedia." />}
-        />
-        <Route
-          path="/"
-          element={
-        <>
-          {/* 2. Banner di bawah Header */}
-          <Banner onExploreClick={scrollToProducts} />
-
-          {/* 3. Kategori di bawah Banner */}
-          {DataCategory.isError && (
-            <p role="alert" className="max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 pt-4 text-xs text-red-600">
-              Gagal memuat kategori: {DataCategory.error.message}
-            </p>
-          )}
-          <CategoryBar
-            categories={categories}
-            selectedCategory={filters.selectedCategory}
-            onSelectCategory={(categoryId) => handleFilterChange({ selectedCategory: categoryId })}
-          />
-
-          {/* 4. Konten Utama: Filter di Kiri, List Barang di Kanan */}
-          <main id="products-section" className="flex-1 max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-8">
-            {/* Mobile Filter Toggle Button */}
-            <div className="lg:hidden mb-4">
-              <button
-                onClick={() => setIsMobileFilterOpen(!isMobileFilterOpen)}
-                className="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-white border border-neutral-200 text-xs font-semibold text-neutral-800 shadow-xs hover:bg-neutral-100 transition-colors cursor-pointer"
-              >
-                <SlidersHorizontal className="w-4 h-4" />
-                <span>{isMobileFilterOpen ? 'Tutup Filter' : 'Buka Filter & Preferensi'}</span>
-              </button>
-            </div>
-
-            <div className="grid grid-cols-1 lg:grid-cols-4 gap-8 items-start">
-              {/* Kolom Kiri: Sidebar Filter */}
-              <div className={`lg:block ${isMobileFilterOpen ? 'block' : 'hidden'} lg:col-span-1`}>
-                <FilterSidebar
-                  categories={categories}
-                  filters={filters}
-                  onFilterChange={handleFilterChange}
-                  onResetFilters={handleResetFilters}
-                  totalProductsCount={DataProduct.data?.meta.total ?? 0}
+      <div className="flex-1 w-full max-w-[1400px] mx-auto flex gap-6 px-4 sm:px-6 lg:px-8 py-6">
+        <SideNav />
+        <div className="flex-1 min-w-0">
+          <Routes>
+            <Route path="/" element={catalog} />
+            <Route
+              path="/products/:id"
+              element={
+                <ProductDetailRoute
+                  allProducts={products}
+                  onBack={() => navigate('/')}
+                  onAddToCart={handleAddToCart}
+                  onSelectProduct={openProduct}
                 />
-              </div>
+              }
+            />
+            <Route
+              path="/favorites"
+              element={<FavoritesPage onAddToCart={(product) => handleAddToCart(product, 1)} onSelectProduct={openProduct} />}
+            />
+            <Route path="/orders" element={<TrackOrderPage />} />
+            <Route path="/orders/:orderNumber" element={<OrderSuccessPage />} />
+            <Route path="/checkout" element={<CheckoutPage />} />
+            <Route path="*" element={<NotFoundPage />} />
+          </Routes>
+        </div>
+      </div>
 
-              {/* Kolom Kanan: List Barang / Grid Produk */}
-              <div className="lg:col-span-3">
-                {DataProduct.isPending ? (
-                  <p className="py-12 text-center text-sm text-neutral-500">Memuat produk...</p>
-                ) : DataProduct.isError ? (
-                  <p role="alert" className="py-12 text-center text-sm text-red-600">
-                    Gagal memuat produk: {DataProduct.error.message}
-                  </p>
-                ) : (
-                  <ProductGrid
-                    products={products}
-                    filters={filters}
-                    onFilterChange={handleFilterChange}
-                    onResetFilters={handleResetFilters}
-                    onAddToCart={(p) => handleAddToCart(p, 1)}
-                    onSelectProduct={openProduct}
-                  />
-                )}
-              </div>
-            </div>
-          </main>
-        </>
-          }
-        />
-      </Routes>
+      <div className="pb-16 lg:pb-0">
+        <Footer />
+      </div>
+      <BottomNav />
 
-      {/* 5. Footer */}
-      <Footer />
-
-      {/* 7. Cart Drawer */}
-      <CartDrawer
-        isOpen={isCartOpen}
-        onClose={() => setIsCartOpen(false)}
-      />
+      <CartDrawer isOpen={isCartOpen} onClose={() => setIsCartOpen(false)} />
     </div>
   );
 }

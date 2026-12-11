@@ -1,32 +1,40 @@
-import React, { useState } from "react";
-import { Plus, Check, Heart, Star, ImageOff } from "lucide-react";
-import type { Product } from "../types";
-import { formatRupiah } from "../utils/formatters";
-import { useCart } from "../hooks/useCart";
+import React, { useState } from 'react';
+import { Check, Heart, ImageOff, ShoppingCart } from 'lucide-react';
+import type { Product } from '../types';
+import { formatRupiah } from '../utils/formatters';
+import { getEffectivePrice } from '../utils/pricing';
+import { useCart } from '../hooks/useCart';
+import { useFavorites } from '../hooks/useFavorites';
 
 interface ProductCardProps {
   product: Product;
   onAddToCart: (product: Product) => void;
   onSelectProduct?: (product: Product) => void;
+  layout?: 'grid' | 'list';
 }
 
-export const ProductCard: React.FC<ProductCardProps> = ({
-  product,
-  onAddToCart,
-  onSelectProduct,
-}) => {
+/** Badge dari data nyata: diskon (sale_price), terlaris (is_popular), baru (is_new). */
+function getBadge(product: Product): { label: string; className: string } | null {
+  if (product.sale_price !== null && product.base_price > 0) {
+    const percent = Math.round(((product.base_price - product.sale_price) / product.base_price) * 100);
+    if (percent > 0) return { label: `-${percent}%`, className: 'bg-red-500 text-white' };
+  }
+  if (product.is_popular) return { label: 'Terlaris', className: 'bg-primary text-white' };
+  if (product.is_new) return { label: 'Baru', className: 'bg-emerald-500 text-white' };
+  return null;
+}
 
-  const [isLiked, setIsLiked] = useState(false);
+export const ProductCard: React.FC<ProductCardProps> = ({ product, onAddToCart, onSelectProduct, layout = 'grid' }) => {
   const [isAdded, setIsAdded] = useState(false);
   const { getRemainingStock } = useCart();
+  const { isFavorite, toggleFavorite } = useFavorites();
   const remainingStock = getRemainingStock(product);
   const canAdd = product.stock > 0 && remainingStock > 0;
-
-  const discountPercent = product.sale_price !== null && product.base_price
-    ? Math.round(
-        ((product.base_price - product.sale_price) / product.base_price) * 100,
-      )
-    : 0;
+  const liked = isFavorite(product.id);
+  const badge = getBadge(product);
+  const image = product.images?.[0]?.image_url;
+  const soldCount = product.sold_count ?? 0;
+  const isList = layout === 'list';
 
   const handleAdd = (e: React.MouseEvent) => {
     e.stopPropagation();
@@ -36,147 +44,97 @@ export const ProductCard: React.FC<ProductCardProps> = ({
     setTimeout(() => setIsAdded(false), 1200);
   };
 
-  const handleWishlist = (e: React.MouseEvent) => {
+  const handleFavorite = (e: React.MouseEvent) => {
     e.stopPropagation();
-    setIsLiked(!isLiked);
+    toggleFavorite(product);
   };
 
   return (
-    <div
+    <article
       onClick={() => onSelectProduct?.(product)}
-      className="group relative bg-white rounded-2xl border border-neutral-200/80 overflow-hidden flex flex-col hover:shadow-lg hover:shadow-neutral-900/5 hover:border-neutral-300 transition-all duration-300 cursor-pointer"
+      className={`@container group relative bg-surface rounded-2xl border border-line overflow-hidden hover:shadow-xl hover:shadow-ink/5 hover:border-primary/30 transition-all duration-300 cursor-pointer text-left ${
+        isList ? 'flex' : 'flex flex-col'
+      }`}
     >
-      {/* Top Image Container */}
-      <div className="relative aspect-4/3 bg-neutral-100 overflow-hidden">
-        {product.images?.[0]?.image_url ? (
+      <div className={`relative bg-canvas overflow-hidden shrink-0 ${isList ? 'w-32 sm:w-44 aspect-square' : 'aspect-4/3'}`}>
+        {image ? (
           <img
-            src={product.images[0].image_url}
+            src={image}
             alt={product.name}
             loading="lazy"
-            className="w-full h-full object-cover object-center group-hover:scale-103 transition-transform duration-500 ease-out"
+            className={`w-full h-full object-cover transition-transform duration-500 group-hover:scale-105 ${product.stock <= 0 ? 'grayscale-[60%] opacity-70' : ''}`}
           />
         ) : (
-          <div className="w-full h-full flex items-center justify-center text-neutral-300" aria-label="Tidak ada gambar">
+          <div className="w-full h-full flex items-center justify-center text-line" aria-label="Tidak ada gambar">
             <ImageOff className="w-8 h-8" />
           </div>
         )}
 
-        {/* Badges Overlay */}
-        <div className="absolute top-2.5 left-2.5 flex flex-col gap-1 items-start z-10 pointer-events-none">
-          {discountPercent > 0 && (
-            <span className="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-neutral-900 text-white shadow-xs">
-              -{discountPercent}%
-            </span>
-          )}
-          {product.is_new && (
-            <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-neutral-800 text-white shadow-xs">
-              Baru
-            </span>
-          )}
-          {product.is_popular && !product.is_new && (
-            <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-neutral-700 text-white shadow-xs">
-              Favorit
-            </span>
-          )}
-        </div>
-
-        {/* Wishlist Button */}
-        <button
-          onClick={handleWishlist}
-          className="absolute top-2.5 right-2.5 w-8 h-8 rounded-full bg-white/80 backdrop-blur-md flex items-center justify-center text-neutral-600 hover:text-rose-600 hover:bg-white shadow-xs transition-colors z-10 cursor-pointer"
-          aria-label="Simpan ke Wishlist"
-        >
-          <Heart
-            className={`w-4 h-4 transition-colors ${
-              isLiked ? "fill-rose-500 text-rose-500" : ""
-            }`}
-          />
-        </button>
-
-        {/* Out of stock overlay */}
-        {!product.is_in_stock && (
-          <div className="absolute inset-0 bg-neutral-950/40 backdrop-blur-[2px] flex items-center justify-center">
-            <span className="px-3 py-1 rounded-full bg-neutral-900 text-white text-xs font-semibold tracking-wide">
-              Stok Habis
-            </span>
-          </div>
+        {badge && (
+          <span className={`absolute top-2.5 left-2.5 @[210px]:top-3 @[210px]:left-3 px-2 @[210px]:px-2.5 py-1 rounded-lg text-[11px] font-bold shadow-sm ${badge.className}`}>
+            {badge.label}
+          </span>
         )}
+        {product.stock <= 0 && (
+          <span className="absolute inset-x-3 bottom-3 rounded-lg bg-ink/80 py-1.5 text-center text-[11px] font-semibold text-white">
+            Stok habis
+          </span>
+        )}
+        <button
+          type="button"
+          onClick={handleFavorite}
+          aria-pressed={liked}
+          aria-label={liked ? 'Hapus dari favorit' : 'Tambah ke favorit'}
+          className="absolute top-2.5 right-2.5 @[210px]:top-3 @[210px]:right-3 w-8 h-8 @[210px]:w-9 @[210px]:h-9 rounded-full bg-white/90 backdrop-blur flex items-center justify-center shadow-sm hover:scale-110 transition-transform cursor-pointer"
+        >
+          <Heart className={`w-4 h-4 ${liked ? 'fill-red-500 text-red-500' : 'text-ink'}`} />
+        </button>
       </div>
 
-      {/* Product Content Details */}
-      <div className="p-4 flex-1 flex flex-col justify-between text-left">
-        <div>
-          {/* Category & Rating */}
-          <div className="flex items-center justify-between text-xs mb-1.5">
-            {product.category && (
-              <span className="text-[10px] font-mono uppercase tracking-wider text-neutral-400">
-                {product.category.name}
-              </span>
-            )}
-            <div className="flex items-center gap-1 text-neutral-600 font-medium">
-              <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
-              <span className="font-mono text-xs">{product.rating}</span>
-              <span className="text-neutral-400 text-[10px]">
-                ({product.reviewsCount})
-              </span>
-            </div>
-          </div>
+      <div className={`@container flex flex-col flex-1 min-w-0 ${isList ? 'p-3 sm:p-5' : 'p-3 @[210px]:p-4'}`}>
+        <p className="text-[11px] font-medium text-muted truncate">{product.category?.name}</p>
+        <h3 className="mt-1 text-[13px] @[180px]:text-sm font-semibold text-ink leading-snug line-clamp-2 group-hover:text-primary transition-colors">
+          {product.name}
+        </h3>
+        {isList && product.description && (
+          <p className="mt-1.5 text-xs text-muted line-clamp-2">{product.summary ?? product.description}</p>
+        )}
+        <p className="mt-1.5 text-[11px] text-muted">
+          {soldCount > 0 ? `${soldCount} terjual` : 'Belum ada penjualan'}
+          {product.stock > 0 && product.stock <= 5 && <span className="text-amber-600 whitespace-nowrap"> · Sisa {product.stock}</span>}
+        </p>
 
-          {/* Product Name */}
-          <h3 className="text-sm font-semibold text-neutral-900 line-clamp-2 group-hover:text-neutral-700 transition-colors leading-snug">
-            {product.name}
-          </h3>
-
-          <p className="text-xs text-neutral-500 line-clamp-1 mt-1 font-normal">
-            {product.description}
-          </p>
-        </div>
-
-        {/* Price & Add to Cart button */}
-        <div className="mt-4 pt-3 border-t border-neutral-100 flex items-center justify-between gap-2">
-          <div>
-            <div className="text-base font-bold text-neutral-950 font-mono tracking-tight">
-              {formatRupiah(product.sale_price ?? product.base_price)}
-            </div>
-            {product.sale_price !== null && product.base_price > 0 && (
-              <div className="text-[11px] text-neutral-400 line-through font-mono">
-                {formatRupiah(product.base_price)}
-              </div>
+        {/* Kolom sempit: harga di atas, tombol lebar di bawah. Kolom lebar: berdampingan. */}
+        <div className="mt-auto pt-3 flex flex-col gap-2 @[200px]:flex-row @[200px]:items-end @[200px]:justify-between">
+          <div className="min-w-0">
+            <p className={`text-sm @[200px]:text-base font-bold whitespace-nowrap ${product.sale_price !== null ? 'text-primary' : 'text-ink'}`}>
+              {formatRupiah(getEffectivePrice(product))}
+            </p>
+            {product.sale_price !== null && (
+              <p className="text-[11px] text-muted line-through whitespace-nowrap">{formatRupiah(product.base_price)}</p>
             )}
           </div>
-
           <button
+            type="button"
             onClick={handleAdd}
             disabled={!canAdd}
-            className={`flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold transition-all duration-200 cursor-pointer ${
+            aria-label={isAdded ? 'Sudah masuk keranjang' : 'Tambah ke keranjang'}
+            title={product.stock <= 0 ? 'Stok habis' : remainingStock <= 0 ? 'Semua stok sudah ada di keranjang' : 'Tambah ke keranjang'}
+            className={`shrink-0 w-full h-9 gap-1.5 @[200px]:w-10 @[200px]:h-10 rounded-xl flex items-center justify-center transition-all cursor-pointer ${
               !canAdd
-                ? "bg-neutral-100 text-neutral-400 cursor-not-allowed"
+                ? 'bg-canvas text-muted/60 cursor-not-allowed'
                 : isAdded
-                  ? "bg-emerald-600 text-white scale-95 shadow-sm"
-                  : "bg-neutral-950 text-white hover:bg-neutral-800 active:scale-95 shadow-xs"
+                  ? 'bg-emerald-500 text-white'
+                  : 'bg-primary text-white shadow-md shadow-primary/25 hover:bg-primary-hover active:scale-95'
             }`}
-            title={
-              product.stock <= 0
-                ? "Stok habis"
-                : remainingStock <= 0
-                  ? "Semua stok sudah ada di keranjang"
-                  : "Tambah ke Keranjang"
-            }
           >
-            {isAdded ? (
-              <>
-                <Check className="w-3.5 h-3.5 stroke-3" />
-                <span className="hidden sm:inline">Masuk</span>
-              </>
-            ) : (
-              <>
-                <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
-                <span className="hidden sm:inline">Beli</span>
-              </>
-            )}
+            {isAdded ? <Check className="w-4 h-4" /> : <ShoppingCart className="w-4 h-4" />}
+            <span className="text-xs font-semibold @[200px]:hidden">
+              {isAdded ? 'Masuk' : !canAdd ? (product.stock <= 0 ? 'Habis' : 'Maks. stok') : 'Keranjang'}
+            </span>
           </button>
         </div>
       </div>
-    </div>
+    </article>
   );
 };

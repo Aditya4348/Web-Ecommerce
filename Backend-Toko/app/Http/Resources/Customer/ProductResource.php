@@ -31,6 +31,8 @@ class ProductResource extends JsonResource
             'base_price' => (float) $this->base_price,
             'sale_price' => $this->sale_price === null ? null : (float) $this->sale_price,
             'stock' => $this->stock,
+            // Hanya ada bila query memakai withSoldCount() (katalog publik)
+            'sold_count' => $this->whenHas('sold_count', fn ($value): int => (int) $value),
             'is_in_stock' => $this->is_in_stock,
             'is_popular' => $this->is_popular,
             'is_new' => $this->is_new,

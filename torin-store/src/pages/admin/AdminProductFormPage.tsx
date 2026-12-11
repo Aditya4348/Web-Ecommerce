@@ -110,7 +110,7 @@ function fromApiErrors(errors: Record<string, unknown>): FormErrors {
 }
 
 const inputClass = (error?: string) =>
-  `w-full rounded-xl border px-3 py-2.5 text-sm bg-white focus:outline-none ${error ? 'border-red-400' : 'border-neutral-200 focus:border-neutral-900'}`;
+  `w-full rounded-xl border px-3 py-2.5 text-sm bg-white focus:outline-none ${error ? 'border-red-400' : 'border-line focus:border-primary'}`;
 
 function ProductForm({ product }: { product?: AdminProduct }) {
   const navigate = useNavigate();
@@ -161,8 +161,8 @@ function ProductForm({ product }: { product?: AdminProduct }) {
         </p>
       )}
 
-      <section className="bg-white rounded-2xl border border-neutral-200/80 p-6 space-y-5">
-        <h2 className="text-sm font-bold text-neutral-900">Informasi Produk</h2>
+      <section className="bg-white rounded-2xl border border-line p-6 space-y-5">
+        <h2 className="text-sm font-bold text-ink">Informasi Produk</h2>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
           <FormField label="Kategori" htmlFor="category_id" error={errors.category_id}>
             <select id="category_id" value={values.category_id} onChange={(e) => set('category_id', e.target.value)} className={inputClass(errors.category_id)}>
@@ -203,8 +203,8 @@ function ProductForm({ product }: { product?: AdminProduct }) {
         </FormField>
       </section>
 
-      <section className="bg-white rounded-2xl border border-neutral-200/80 p-6 space-y-5">
-        <h2 className="text-sm font-bold text-neutral-900">Harga & Stok</h2>
+      <section className="bg-white rounded-2xl border border-line p-6 space-y-5">
+        <h2 className="text-sm font-bold text-ink">Harga & Stok</h2>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
           <FormField label="Harga dasar" htmlFor="base_price" error={errors.base_price}>
             <CurrencyInput id="base_price" value={values.base_price} onChange={(v) => set('base_price', v)} hasError={Boolean(errors.base_price)} placeholder="0" />
@@ -224,30 +224,30 @@ function ProductForm({ product }: { product?: AdminProduct }) {
               ['is_new', 'Produk baru'],
             ] as const
           ).map(([key, label]) => (
-            <label key={key} className="inline-flex items-center gap-2 text-xs font-medium text-neutral-800 cursor-pointer">
-              <input type="checkbox" checked={values[key]} onChange={(e) => set(key, e.target.checked)} className="w-4 h-4 accent-neutral-950" />
+            <label key={key} className="inline-flex items-center gap-2 text-xs font-medium text-ink cursor-pointer">
+              <input type="checkbox" checked={values[key]} onChange={(e) => set(key, e.target.checked)} className="w-4 h-4 accent-primary" />
               {label}
             </label>
           ))}
         </div>
       </section>
 
-      <section className="bg-white rounded-2xl border border-neutral-200/80 p-6 space-y-4">
+      <section className="bg-white rounded-2xl border border-line p-6 space-y-4">
         <div className="flex items-center justify-between">
           <div>
-            <h2 className="text-sm font-bold text-neutral-900">Spesifikasi</h2>
-            <p className="text-[11px] text-neutral-400">Baris kosong diabaikan. Urutan sesuai tampilan.</p>
+            <h2 className="text-sm font-bold text-ink">Spesifikasi</h2>
+            <p className="text-[11px] text-muted">Baris kosong diabaikan. Urutan sesuai tampilan.</p>
           </div>
           <button
             type="button"
             onClick={() => setValues((prev) => ({ ...prev, specifications: [...prev.specifications, newRow()] }))}
-            className="inline-flex items-center gap-1 px-3 py-2 rounded-xl border border-neutral-200 text-xs font-semibold cursor-pointer"
+            className="inline-flex items-center gap-1 px-3 py-2 rounded-xl border border-line text-xs font-semibold cursor-pointer"
           >
             <Plus className="w-3.5 h-3.5" /> Tambah baris
           </button>
         </div>
         {errors.specifications && <p role="alert" className="text-[11px] text-red-600">{errors.specifications}</p>}
-        {values.specifications.length === 0 && <p className="text-xs text-neutral-400">Belum ada spesifikasi.</p>}
+        {values.specifications.length === 0 && <p className="text-xs text-muted">Belum ada spesifikasi.</p>}
         <div className="space-y-3">
           {values.specifications.map((row, index) => {
             const labelError = errors[`specifications.${index}.spec_label`];
@@ -280,7 +280,7 @@ function ProductForm({ product }: { product?: AdminProduct }) {
                   onClick={() =>
                     setValues((prev) => ({ ...prev, specifications: prev.specifications.filter((_, i) => i !== index) }))
                   }
-                  className="p-2.5 rounded-xl text-neutral-400 hover:text-red-600 hover:bg-red-50 cursor-pointer"
+                  className="p-2.5 rounded-xl text-muted hover:text-red-600 hover:bg-red-50 cursor-pointer"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -291,13 +291,13 @@ function ProductForm({ product }: { product?: AdminProduct }) {
       </section>
 
       <div className="flex justify-end gap-2">
-        <Link to="/admin/products" className="px-5 py-2.5 rounded-xl border border-neutral-200 bg-white text-xs font-semibold">
+        <Link to="/admin/products" className="px-5 py-2.5 rounded-xl border border-line bg-white text-xs font-semibold">
           Batal
         </Link>
         <button
           type="submit"
           disabled={save.isPending}
-          className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-neutral-950 text-white text-xs font-semibold hover:bg-neutral-800 disabled:opacity-50 cursor-pointer"
+          className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-primary text-white text-xs font-semibold hover:bg-primary-hover disabled:opacity-50 cursor-pointer"
         >
           {save.isPending && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
           {product ? 'Simpan Perubahan' : 'Simpan Produk'}
@@ -315,10 +315,10 @@ export const AdminProductFormPage: React.FC = () => {
 
   return (
     <div className="max-w-3xl space-y-6 text-left">
-      <Link to="/admin/products" className="inline-flex items-center gap-2 text-xs font-semibold text-neutral-600 hover:text-neutral-950">
+      <Link to="/admin/products" className="inline-flex items-center gap-2 text-xs font-semibold text-muted hover:text-ink">
         <ArrowLeft className="w-4 h-4" /> Daftar produk
       </Link>
-      <h1 className="text-xl font-bold tracking-tight text-neutral-950">{isEdit ? 'Edit Produk' : 'Tambah Produk'}</h1>
+      <h1 className="text-xl font-bold tracking-tight text-ink">{isEdit ? 'Edit Produk' : 'Tambah Produk'}</h1>
 
       {!isEdit ? (
         <ProductForm />

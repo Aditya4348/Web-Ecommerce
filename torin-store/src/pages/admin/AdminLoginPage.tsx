@@ -42,18 +42,18 @@ export const AdminLoginPage: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-[#fafaf9] flex items-center justify-center px-4 font-sans">
+    <div className="min-h-screen bg-canvas flex items-center justify-center px-4 font-sans">
       <form
         onSubmit={handleSubmit}
         noValidate
-        className="w-full max-w-sm bg-white rounded-2xl border border-neutral-200/80 p-8 space-y-5 shadow-xs text-left"
+        className="w-full max-w-sm bg-white rounded-2xl border border-line p-8 space-y-5 shadow-xs text-left"
       >
         <div className="space-y-2 text-center">
-          <div className="w-12 h-12 mx-auto rounded-xl bg-neutral-950 text-white flex items-center justify-center">
+          <div className="w-12 h-12 mx-auto rounded-xl bg-primary text-white flex items-center justify-center">
             <Lock className="w-5 h-5" />
           </div>
-          <h1 className="text-lg font-bold text-neutral-950">Login Admin</h1>
-          <p className="text-xs text-neutral-500">Kelola produk dan order MiniShop.</p>
+          <h1 className="text-lg font-bold text-ink">Login Admin</h1>
+          <p className="text-xs text-muted">Kelola produk dan order MiniShop.</p>
         </div>
 
         {error && (
@@ -63,38 +63,38 @@ export const AdminLoginPage: React.FC = () => {
         )}
 
         <div className="space-y-1.5">
-          <label htmlFor="email" className="block text-xs font-semibold text-neutral-800">Email</label>
+          <label htmlFor="email" className="block text-xs font-semibold text-ink">Email</label>
           <input
             id="email"
             type="email"
             autoComplete="username"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            className="w-full rounded-xl border border-neutral-200 px-3 py-2.5 text-sm focus:outline-none focus:border-neutral-900"
+            className="w-full rounded-xl border border-line px-3 py-2.5 text-sm focus:outline-none focus:border-primary"
           />
         </div>
         <div className="space-y-1.5">
-          <label htmlFor="password" className="block text-xs font-semibold text-neutral-800">Password</label>
+          <label htmlFor="password" className="block text-xs font-semibold text-ink">Password</label>
           <input
             id="password"
             type="password"
             autoComplete="current-password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            className="w-full rounded-xl border border-neutral-200 px-3 py-2.5 text-sm focus:outline-none focus:border-neutral-900"
+            className="w-full rounded-xl border border-line px-3 py-2.5 text-sm focus:outline-none focus:border-primary"
           />
         </div>
 
         <button
           type="submit"
           disabled={login.isPending}
-          className="w-full h-11 rounded-xl bg-neutral-950 text-white text-sm font-bold hover:bg-neutral-800 disabled:opacity-50 flex items-center justify-center gap-2 cursor-pointer"
+          className="w-full h-11 rounded-xl bg-primary text-white text-sm font-bold hover:bg-primary-hover disabled:opacity-50 flex items-center justify-center gap-2 cursor-pointer"
         >
           {login.isPending && <Loader2 className="w-4 h-4 animate-spin" />}
           Masuk
         </button>
 
-        <Link to="/" className="block text-center text-xs text-neutral-500 hover:text-neutral-900">
+        <Link to="/" className="block text-center text-xs text-muted hover:text-ink">
           ← Kembali ke toko
         </Link>
       </form>

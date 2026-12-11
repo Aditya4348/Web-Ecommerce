@@ -22,6 +22,7 @@ class ProductController extends Controller
 
         $products = Product::active()
             ->with(['category', 'images'])
+            ->withSoldCount()
             ->when($request->filled('search'), function (Builder $query) use ($request) {
                 // Escape wildcard dengan '!' (portabel di SQLite/MySQL/PostgreSQL)
                 $term = str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $request->string('search')->trim()->value());
@@ -49,6 +50,7 @@ class ProductController extends Controller
     {
         $product = Product::active()
             ->with(['category', 'images', 'specifications'])
+            ->withSoldCount()
             ->findOrFail($product);
 
         return ProductResource::make($product);

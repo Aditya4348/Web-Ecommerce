@@ -36,16 +36,14 @@ export interface Product {
   base_price: number;
   sale_price: number | null; // null jika produk sedang tidak diskon
   stock: number;
+  /** Unit terjual dari order yang tidak dibatalkan (dari backend). */
+  sold_count?: number;
   is_in_stock: boolean;
   is_popular: boolean;
   is_new: boolean;
   category_id?: string;
   category: Category;
   images: ProductImage[];
-
-  // Properti tambahan jika suatu saat ditambahkan di backend
-  rating?: number;
-  reviewsCount?: number;
 }
 
 // 6. ProductDetail (extends Product untuk response endpoint "Product Detail")
@@ -68,8 +66,7 @@ export interface ProductDetailView {
   image: string;
   gallery: string[];
   isNew: boolean;
-  rating?: number;
-  reviewsCount?: number;
+  soldCount: number;
   description: string;
   fullDescription?: string;
   inStock: boolean;
@@ -88,6 +85,7 @@ export interface FilterState {
   maxPrice: number;
   onlyInStock: boolean;
   sortBy: "featured" | "price-asc" | "price-desc";
+  page: number;
 }
 
 // Response POST /api/orders & GET /api/orders/{orderNumber} (camelCase dari backend)

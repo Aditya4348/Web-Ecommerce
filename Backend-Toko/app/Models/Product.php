@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\OrderStatus;
 use Database\Factories\ProductFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
@@ -78,6 +79,18 @@ class Product extends Model
     protected function isInStock(): Attribute
     {
         return Attribute::get(fn (): bool => $this->stock > 0);
+    }
+
+    /**
+     * Tambahkan `sold_count`: jumlah unit terjual dari order yang tidak dibatalkan.
+     *
+     * @param  Builder<Product>  $query
+     */
+    public function scopeWithSoldCount(Builder $query): void
+    {
+        $query->withSum(['orderItems as sold_count' => fn (Builder $itemQuery) => $itemQuery
+            ->whereHas('order', fn (Builder $orderQuery) => $orderQuery->where('status', '!=', OrderStatus::Cancelled->value)),
+        ], 'quantity');
     }
 
     /**

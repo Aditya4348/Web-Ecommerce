@@ -6,13 +6,16 @@ import { queryClient } from './lib/queryClient'
 import './index.css'
 import App from './App.tsx'
 import { CartProvider } from './context/CartContext'
+import { FavoritesProvider } from './context/FavoritesContext'
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <QueryClientProvider client={queryClient}>
       <BrowserRouter>
         <CartProvider>
-          <App />
+          <FavoritesProvider>
+            <App />
+          </FavoritesProvider>
         </CartProvider>
       </BrowserRouter>
     </QueryClientProvider>

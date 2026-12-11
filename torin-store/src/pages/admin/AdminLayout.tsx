@@ -30,16 +30,16 @@ export const AdminLayout: React.FC = () => {
 
   const navClass = ({ isActive }: { isActive: boolean }) =>
     `inline-flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-semibold transition-colors ${
-      isActive ? 'bg-neutral-950 text-white' : 'text-neutral-600 hover:bg-neutral-100'
+      isActive ? 'bg-primary text-white' : 'text-muted hover:bg-canvas'
     }`;
 
   return (
-    <div className="min-h-screen bg-[#fafaf9] text-neutral-900 font-sans">
-      <header className="sticky top-0 z-30 bg-white border-b border-neutral-200/80">
+    <div className="min-h-screen bg-canvas text-ink font-sans">
+      <header className="sticky top-0 z-30 bg-white border-b border-line">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
           <div className="flex items-center gap-4 sm:gap-6 min-w-0">
             <Link to="/admin/products" className="flex items-center gap-2 shrink-0">
-              <span className="w-9 h-9 rounded-xl bg-neutral-950 text-white flex items-center justify-center font-bold text-sm">T</span>
+              <span className="w-9 h-9 rounded-xl bg-ink text-white flex items-center justify-center font-extrabold text-sm">M</span>
               <span className="hidden sm:block font-extrabold text-sm tracking-tight">Admin</span>
             </Link>
             <nav className="flex items-center gap-1 overflow-x-auto">
@@ -52,14 +52,14 @@ export const AdminLayout: React.FC = () => {
             </nav>
           </div>
           <div className="flex items-center gap-2 sm:gap-3 shrink-0">
-            <span className="hidden md:block text-xs text-neutral-500 truncate max-w-48">{me.data?.email}</span>
-            <Link to="/" className="p-2 rounded-xl text-neutral-500 hover:bg-neutral-100" title="Lihat toko">
+            <span className="hidden md:block text-xs text-muted truncate max-w-48">{me.data?.email}</span>
+            <Link to="/" className="p-2 rounded-xl text-muted hover:bg-canvas" title="Lihat toko">
               <Store className="w-4 h-4" />
             </Link>
             <button
               type="button"
               onClick={handleLogout}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold text-neutral-600 hover:bg-neutral-100 cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold text-muted hover:bg-canvas cursor-pointer"
             >
               <LogOut className="w-4 h-4" /> <span className="hidden sm:inline">Logout</span>
             </button>

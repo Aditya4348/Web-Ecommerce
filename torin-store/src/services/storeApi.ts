@@ -8,6 +8,8 @@ export interface ProductQueryParams {
   maxPrice?: number;
   onlyInStock?: boolean;
   sortBy?: 'featured' | 'price-asc' | 'price-desc';
+  page?: number;
+  limit?: number;
 }
 
 export interface PaginatedResponse<T> {

@@ -1,7 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { 
   ArrowLeft, 
-  Star, 
   Plus, 
   Minus, 
   ShoppingBag, 
@@ -45,8 +44,7 @@ function toProductDetailView(product: ProductDetailData): ProductDetailView {
     gallery: product.images.map((image) => image.image_url),
     isNew: Boolean(product.is_new),
     sku: product.sku,
-    rating: product.rating ?? 0,
-    reviewsCount: product.reviewsCount ?? 0,
+    soldCount: product.sold_count ?? 0,
     description: product.summary ?? product.description ?? '',
     fullDescription: product.description,
     inStock: product.is_in_stock,
@@ -121,7 +119,7 @@ export const ProductDetail: React.FC<ProductDetailProps> = ({
   };
 
   if (productQuery.isPending) {
-    return <p className="py-16 text-center text-sm text-neutral-500">Memuat detail produk...</p>;
+    return <p className="py-16 text-center text-sm text-muted">Memuat detail produk...</p>;
   }
 
   if (productQuery.isError) {
@@ -133,37 +131,38 @@ export const ProductDetail: React.FC<ProductDetailProps> = ({
   }
 
   if (!product || !apiProduct) {
-    return <p className="py-16 text-center text-sm text-neutral-500">Produk tidak ditemukan.</p>;
+    return <p className="py-16 text-center text-sm text-muted">Produk tidak ditemukan.</p>;
   }
 
   return (
-    <div className="w-full bg-[#fbfbfa] min-h-screen text-left pb-16">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+    <div className="w-full text-left pb-8">
+      <div>
         {/* Navigation & Breadcrumb */}
-        <div className="flex flex-wrap items-center justify-between gap-4 mb-8 pb-4 border-b border-neutral-200/80">
+        <div className="flex items-center justify-between gap-4 mb-5 sm:mb-8 pb-4 border-b border-line">
           <button
             onClick={onBack}
-            className="inline-flex items-center gap-2 text-xs font-semibold text-neutral-600 hover:text-neutral-950 transition-colors cursor-pointer group"
+            className="inline-flex items-center gap-2 text-xs font-semibold text-muted hover:text-ink transition-colors cursor-pointer group"
           >
             <ArrowLeft className="w-4 h-4 group-hover:-translate-x-0.5 transition-transform" />
             <span>Kembali ke Katalog</span>
           </button>
 
-          <div className="flex items-center gap-2 text-xs text-neutral-400 font-mono">
-            <span>Torin</span>
-            <span>/</span>
-            <span className="capitalize">{product.category.name}</span>
-            <span>/</span>
-            <span className="text-neutral-700 truncate max-w-xs">{product.name}</span>
-          </div>
+          {/* Breadcrumb: disembunyikan di mobile (judul produk sudah tampil di bawah) */}
+          <nav aria-label="Breadcrumb" className="hidden sm:flex items-center gap-2 min-w-0 text-xs text-muted">
+            <span className="shrink-0">MiniShop</span>
+            <span aria-hidden="true">/</span>
+            <span className="shrink-0">{product.category.name}</span>
+            <span aria-hidden="true">/</span>
+            <span className="text-ink truncate">{product.name}</span>
+          </nav>
         </div>
 
         {/* Product Core Grid */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-start">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-10 lg:gap-14 items-start">
           {/* Left Column: Gallery & Visuals */}
           <div className="lg:col-span-7 space-y-4">
             {/* Main Stage Image */}
-            <div className="relative aspect-4/3 rounded-3xl overflow-hidden bg-white border border-neutral-200/80 shadow-xs">
+            <div className="relative aspect-4/3 rounded-3xl overflow-hidden bg-white border border-line shadow-xs">
               {selectedImage ? (
                 <img
                   src={selectedImage}
@@ -171,7 +170,7 @@ export const ProductDetail: React.FC<ProductDetailProps> = ({
                   className="w-full h-full object-cover object-center"
                 />
               ) : (
-                <div className="w-full h-full flex items-center justify-center text-neutral-300" aria-label="Tidak ada gambar">
+                <div className="w-full h-full flex items-center justify-center text-line" aria-label="Tidak ada gambar">
                   <ImageOff className="w-12 h-12" />
                 </div>
               )}
@@ -179,12 +178,12 @@ export const ProductDetail: React.FC<ProductDetailProps> = ({
               {/* Status Badge */}
               <div className="absolute top-4 left-4 flex gap-2">
                 {product.originalPrice && (
-                  <span className="px-2.5 py-1 rounded-full text-xs font-mono font-bold bg-neutral-900 text-white">
+                  <span className="px-2.5 py-1 rounded-lg text-xs font-bold bg-red-500 text-white">
                     -{Math.round(((product.originalPrice - product.price) / product.originalPrice) * 100)}%
                   </span>
                 )}
                 {product.isNew && (
-                  <span className="px-2.5 py-1 rounded-full text-xs font-bold bg-neutral-100 text-neutral-800 border border-neutral-300">
+                  <span className="px-2.5 py-1 rounded-full text-xs font-bold bg-canvas text-ink border border-line">
                     Koleksi Baru
                   </span>
                 )}
@@ -194,14 +193,14 @@ export const ProductDetail: React.FC<ProductDetailProps> = ({
               <div className="absolute top-4 right-4 flex gap-2">
                 <button
                   onClick={handleShare}
-                  className="w-9 h-9 rounded-full bg-white/90 backdrop-blur-md flex items-center justify-center text-neutral-600 hover:text-neutral-950 hover:bg-white shadow-xs transition-colors"
+                  className="w-9 h-9 rounded-full bg-white/90 backdrop-blur-md flex items-center justify-center text-muted hover:text-ink hover:bg-white shadow-xs transition-colors"
                   title="Salin tautan produk"
                 >
                   {isCopied ? <Check className="w-4 h-4 text-emerald-600" /> : <Share2 className="w-4 h-4" />}
                 </button>
                 <button
                   onClick={() => setIsLiked(!isLiked)}
-                  className="w-9 h-9 rounded-full bg-white/90 backdrop-blur-md flex items-center justify-center text-neutral-600 hover:text-rose-600 hover:bg-white shadow-xs transition-colors"
+                  className="w-9 h-9 rounded-full bg-white/90 backdrop-blur-md flex items-center justify-center text-muted hover:text-rose-600 hover:bg-white shadow-xs transition-colors"
                   title="Simpan favorit"
                 >
                   <Heart className={`w-4 h-4 ${isLiked ? 'fill-rose-500 text-rose-500' : ''}`} />
@@ -218,8 +217,8 @@ export const ProductDetail: React.FC<ProductDetailProps> = ({
                     onClick={() => setSelectedImage(img)}
                     className={`relative w-20 h-20 rounded-xl overflow-hidden bg-white border-2 transition-all cursor-pointer shrink-0 ${
                       selectedImage === img
-                        ? 'border-neutral-950 shadow-xs'
-                        : 'border-transparent hover:border-neutral-300 opacity-70 hover:opacity-100'
+                        ? 'border-primary ring-2 ring-primary/15'
+                        : 'border-transparent hover:border-line opacity-70 hover:opacity-100'
                     }`}
                   >
                     <img src={img} alt={`Sudut ${idx + 1}`} className="w-full h-full object-cover" />
@@ -229,58 +228,56 @@ export const ProductDetail: React.FC<ProductDetailProps> = ({
             )}
 
             {/* Trust and shipping info under media */}
-            <div className="grid grid-cols-3 gap-3 pt-4 border-t border-neutral-200">
-              <div className="p-3 bg-white rounded-xl border border-neutral-200/60 text-left">
-                <Truck className="w-4 h-4 text-neutral-700 mb-1" />
-                <p className="text-[11px] font-semibold text-neutral-900">Kurir Kilat</p>
-                <p className="text-[10px] text-neutral-500">Estimasi 1-3 hari sampai</p>
-              </div>
-              <div className="p-3 bg-white rounded-xl border border-neutral-200/60 text-left">
-                <ShieldCheck className="w-4 h-4 text-neutral-700 mb-1" />
-                <p className="text-[11px] font-semibold text-neutral-900">100% Orisinal</p>
-                <p className="text-[10px] text-neutral-500">Kualitas lolos inspeksi</p>
-              </div>
-              <div className="p-3 bg-white rounded-xl border border-neutral-200/60 text-left">
-                <RotateCcw className="w-4 h-4 text-neutral-700 mb-1" />
-                <p className="text-[11px] font-semibold text-neutral-900">Tukar Ukuran</p>
-                <p className="text-[10px] text-neutral-500">Garansi ganti unit 14 hari</p>
-              </div>
-            </div>
+            <ul className="grid grid-cols-1 sm:grid-cols-3 gap-2 sm:gap-3 pt-4 border-t border-line">
+              {[
+                { icon: Truck, title: 'Kurir Kilat', text: 'Estimasi 1-3 hari sampai' },
+                { icon: ShieldCheck, title: '100% Orisinal', text: 'Kualitas lolos inspeksi' },
+                { icon: RotateCcw, title: 'Garansi 14 Hari', text: 'Ganti unit bila cacat pabrik' },
+              ].map(({ icon: Icon, title, text }) => (
+                <li key={title} className="flex sm:block items-center gap-3 p-3 bg-surface rounded-xl border border-line">
+                  <span className="w-9 h-9 sm:w-auto sm:h-auto shrink-0 rounded-lg sm:rounded-none bg-primary-soft sm:bg-transparent flex items-center justify-center sm:block sm:mb-1">
+                    <Icon className="w-4 h-4 text-primary" />
+                  </span>
+                  <span className="min-w-0">
+                    <span className="block text-xs font-semibold text-ink">{title}</span>
+                    <span className="block text-[11px] text-muted">{text}</span>
+                  </span>
+                </li>
+              ))}
+            </ul>
           </div>
 
           {/* Right Column: Information, Pricing & Buying Options */}
           <div className="lg:col-span-5 space-y-6">
             <div className="space-y-2">
               <div className="flex items-center justify-between">
-                <span className="text-[11px] font-mono uppercase tracking-widest text-neutral-400">
+                <span className="text-[11px] font-mono uppercase tracking-widest text-muted">
                   {product.sku || 'SKU-001'}
                 </span>
-                <div className="flex items-center gap-1.5 text-xs text-neutral-700 font-medium">
-                  <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
-                  <span>{product.rating}</span>
-                  <span className="text-neutral-400">({product.reviewsCount} pembeli)</span>
-                </div>
+                <span className="text-xs font-medium text-muted">
+                  {product.soldCount > 0 ? `${product.soldCount} terjual` : 'Belum ada penjualan'}
+                </span>
               </div>
 
-              <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-neutral-950 leading-snug">
+              <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-ink leading-snug">
                 {product.name}
               </h1>
 
-              <p className="text-xs sm:text-sm text-neutral-600 leading-relaxed pt-1">
+              <p className="text-xs sm:text-sm text-muted leading-relaxed pt-1">
                 {product.description}
               </p>
             </div>
 
             {/* Price section */}
-            <div className="p-4 bg-white rounded-2xl border border-neutral-200/80 flex items-baseline justify-between">
+            <div className="p-4 bg-surface rounded-2xl border border-line flex flex-wrap items-start justify-between gap-3">
               <div>
-                <span className="text-xs text-neutral-400 block mb-0.5">Harga Bersih</span>
-                <div className="flex items-baseline gap-2.5">
-                  <span className="text-2xl sm:text-3xl font-extrabold text-neutral-950 font-mono tracking-tight">
+                <span className="text-xs text-muted block mb-0.5">Harga Bersih</span>
+                <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
+                  <span className={`text-2xl sm:text-3xl font-extrabold tracking-tight ${product.originalPrice ? 'text-primary' : 'text-ink'}`}>
                     {formatRupiah(product.price)}
                   </span>
                   {product.originalPrice && (
-                    <span className="text-xs text-neutral-400 line-through font-mono">
+                    <span className="text-sm text-muted line-through">
                       {formatRupiah(product.originalPrice)}
                     </span>
                   )}
@@ -289,12 +286,12 @@ export const ProductDetail: React.FC<ProductDetailProps> = ({
 
               <div>
                 {product.inStock ? (
-                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
+                  <span className="inline-flex items-center gap-1.5 whitespace-nowrap px-3 py-1 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
                     <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
                     Stok Tersedia
                   </span>
                 ) : (
-                  <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-neutral-100 text-neutral-500">
+                  <span className="inline-flex items-center whitespace-nowrap px-3 py-1 rounded-full text-xs font-medium bg-canvas text-muted">
                     Stok Kosong
                   </span>
                 )}
@@ -305,23 +302,23 @@ export const ProductDetail: React.FC<ProductDetailProps> = ({
             <div className="space-y-3 pt-2">
               <div className="flex items-center gap-3">
                 {/* Quantity Counter */}
-                <div className="flex items-center border border-neutral-300 bg-white rounded-xl overflow-hidden h-12 px-1">
+                <div className="flex items-center border border-line bg-white rounded-xl overflow-hidden h-12 px-1">
                   <button
                     onClick={() => setQuantity(Math.max(1, selectedQuantity - 1))}
                     disabled={!canAdd || selectedQuantity <= 1}
                     aria-label="Kurangi jumlah"
-                    className="w-9 h-full flex items-center justify-center text-neutral-500 hover:text-neutral-900 disabled:opacity-30 cursor-pointer"
+                    className="w-9 h-full flex items-center justify-center text-muted hover:text-ink disabled:opacity-30 cursor-pointer"
                   >
                     <Minus className="w-3.5 h-3.5" />
                   </button>
-                  <span className="w-10 text-center font-mono font-bold text-sm text-neutral-900">
+                  <span className="w-10 text-center font-bold text-sm text-ink">
                     {canAdd ? selectedQuantity : 0}
                   </span>
                   <button
                     onClick={() => setQuantity(Math.min(remainingStock, selectedQuantity + 1))}
                     disabled={!canAdd || selectedQuantity >= remainingStock}
                     aria-label="Tambah jumlah"
-                    className="w-9 h-full flex items-center justify-center text-neutral-500 hover:text-neutral-900 disabled:opacity-30 cursor-pointer"
+                    className="w-9 h-full flex items-center justify-center text-muted hover:text-ink disabled:opacity-30 cursor-pointer"
                   >
                     <Plus className="w-3.5 h-3.5" />
                   </button>
@@ -333,10 +330,10 @@ export const ProductDetail: React.FC<ProductDetailProps> = ({
                   disabled={!canAdd}
                   className={`flex-1 h-12 rounded-xl flex items-center justify-center gap-2 text-xs font-bold transition-all shadow-sm cursor-pointer ${
                     !canAdd
-                      ? 'bg-neutral-200 text-neutral-400 cursor-not-allowed'
+                      ? 'bg-canvas text-muted cursor-not-allowed'
                       : addedSuccess
                       ? 'bg-emerald-600 text-white'
-                      : 'bg-neutral-950 text-white hover:bg-neutral-800 active:scale-[0.98]'
+                      : 'bg-primary text-white hover:bg-primary-hover active:scale-[0.98]'
                   }`}
                 >
                   {addedSuccess ? (
@@ -354,7 +351,7 @@ export const ProductDetail: React.FC<ProductDetailProps> = ({
               </div>
 
               {product.inStock && (
-                <p className={`text-xs ${canAdd ? 'text-neutral-500' : 'font-medium text-amber-600'}`}>
+                <p className={`text-xs ${canAdd ? 'text-muted' : 'font-medium text-amber-600'}`}>
                   {canAdd
                     ? `Stok tersisa ${remainingStock}`
                     : 'Semua stok sudah ada di keranjang'}
@@ -370,49 +367,49 @@ export const ProductDetail: React.FC<ProductDetailProps> = ({
                   navigate('/checkout');
                 }}
                 disabled={!canAdd}
-                className="w-full h-11 rounded-xl border border-neutral-900 text-neutral-950 text-xs font-bold hover:bg-neutral-100 transition-colors cursor-pointer disabled:opacity-40"
+                className="w-full h-11 rounded-xl border border-primary text-ink text-xs font-bold hover:bg-canvas transition-colors cursor-pointer disabled:opacity-40"
               >
                 Beli Langsung Sekarang
               </button>
             </div>
 
             {/* Accordion / Tab Details */}
-            <div className="pt-4 border-t border-neutral-200">
-              <div className="flex border-b border-neutral-200 gap-6 text-xs font-semibold mb-4">
+            <div className="pt-4 border-t border-line">
+              <div className="flex border-b border-line gap-6 text-xs font-semibold mb-4">
                 <button
                   onClick={() => setActiveTab('desc')}
                   className={`pb-2.5 transition-colors cursor-pointer ${
                     activeTab === 'desc'
-                      ? 'border-b-2 border-neutral-950 text-neutral-950'
-                      : 'text-neutral-400 hover:text-neutral-700'
+                      ? 'border-b-2 border-primary text-primary'
+                      : 'text-muted hover:text-ink'
                   }`}
                 >
-                  Deskripsi Produk
+                  Deskripsi
                 </button>
                 <button
                   onClick={() => setActiveTab('specs')}
                   className={`pb-2.5 transition-colors cursor-pointer ${
                     activeTab === 'specs'
-                      ? 'border-b-2 border-neutral-950 text-neutral-950'
-                      : 'text-neutral-400 hover:text-neutral-700'
+                      ? 'border-b-2 border-primary text-primary'
+                      : 'text-muted hover:text-ink'
                   }`}
                 >
-                  Spesifikasi Teknis
+                  Spesifikasi
                 </button>
                 <button
                   onClick={() => setActiveTab('shipping')}
                   className={`pb-2.5 transition-colors cursor-pointer ${
                     activeTab === 'shipping'
-                      ? 'border-b-2 border-neutral-950 text-neutral-950'
-                      : 'text-neutral-400 hover:text-neutral-700'
+                      ? 'border-b-2 border-primary text-primary'
+                      : 'text-muted hover:text-ink'
                   }`}
                 >
-                  Pengiriman & Garansi
+                  Pengiriman
                 </button>
               </div>
 
               {/* Tab Content */}
-              <div className="text-xs text-neutral-600 leading-relaxed min-h-30">
+              <div className="text-xs text-muted leading-relaxed min-h-30">
                 {activeTab === 'desc' && (
                   <p>{product.fullDescription || product.description}</p>
                 )}
@@ -423,20 +420,20 @@ export const ProductDetail: React.FC<ProductDetailProps> = ({
                       product.specifications.map((s, idx) => (
                         <div
                           key={idx}
-                          className="flex justify-between py-1.5 border-b border-neutral-100 font-mono text-[11px]"
+                          className="flex justify-between gap-4 py-2 border-b border-line text-xs"
                         >
-                          <span className="text-neutral-500">{s.label}</span>
-                          <span className="font-semibold text-neutral-900 text-right">{s.value}</span>
+                          <span className="text-muted">{s.label}</span>
+                          <span className="font-semibold text-ink text-right">{s.value}</span>
                         </div>
                       ))
                     ) : (
-                      <p className="text-neutral-400">Spesifikasi standar pabrikan resmi.</p>
+                      <p className="text-muted">Spesifikasi standar pabrikan resmi.</p>
                     )}
                   </div>
                 )}
 
                 {activeTab === 'shipping' && (
-                  <div className="space-y-2 text-neutral-600">
+                  <div className="space-y-2 text-muted">
                     <p>
                       <strong>Waktu Pemrosesan:</strong> Pesanan sebelum pukul 15.00 WIB dikirim pada hari yang sama.
                     </p>
@@ -455,15 +452,15 @@ export const ProductDetail: React.FC<ProductDetailProps> = ({
 
         {/* Bottom Section: Related Items */}
         {relatedProducts.length > 0 && (
-          <div className="mt-20 pt-10 border-t border-neutral-200">
+          <div className="mt-20 pt-10 border-t border-line">
             <div className="flex items-center justify-between mb-6">
               <div>
-                <h3 className="text-base font-bold text-neutral-950">Produk Serupa</h3>
-                <p className="text-xs text-neutral-500">Pilihan lain dalam kategori {product.category.name}</p>
+                <h3 className="text-base font-bold text-ink">Produk Serupa</h3>
+                <p className="text-xs text-muted">Pilihan lain dalam kategori {product.category.name}</p>
               </div>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+            <div className="grid grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-6">
               {relatedProducts.map((rel) => (
                 <div
                   key={rel.id}

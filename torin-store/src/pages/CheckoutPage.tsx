@@ -4,6 +4,7 @@ import { AlertTriangle, ArrowLeft, Loader2, ShoppingBag } from 'lucide-react';
 import { useCart } from '../hooks/useCart';
 import { useCreateOrderMutation } from '../hooks/useStoreQueries';
 import { ApiError } from '../lib/axios';
+import { saveOrderToHistory } from '../lib/orderHistory';
 import { formatRupiah } from '../utils/formatters';
 import { getEffectivePrice } from '../utils/pricing';
 
@@ -93,6 +94,7 @@ export const CheckoutPage: React.FC = () => {
       },
       {
         onSuccess: (order) => {
+          saveOrderToHistory(order);
           clear();
           navigate(`/orders/${order.orderNumber}`, { replace: true });
         },
@@ -124,15 +126,15 @@ export const CheckoutPage: React.FC = () => {
 
   if (items.length === 0 && shortages.length === 0) {
     return (
-      <main className="flex-1 max-w-3xl mx-auto w-full px-4 py-20 text-center space-y-4">
-        <div className="w-14 h-14 mx-auto rounded-full bg-neutral-100 flex items-center justify-center text-neutral-400">
+      <main className="w-full max-w-3xl mx-auto py-16 text-center space-y-4">
+        <div className="w-14 h-14 mx-auto rounded-full bg-canvas flex items-center justify-center text-muted">
           <ShoppingBag className="w-6 h-6" />
         </div>
-        <h1 className="text-lg font-bold text-neutral-900">Keranjang masih kosong</h1>
-        <p className="text-sm text-neutral-500">Tambahkan produk dari katalog sebelum checkout.</p>
+        <h1 className="text-lg font-bold text-ink">Keranjang masih kosong</h1>
+        <p className="text-sm text-muted">Tambahkan produk dari katalog sebelum checkout.</p>
         <Link
           to="/"
-          className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-neutral-950 text-white text-xs font-semibold hover:bg-neutral-800"
+          className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-primary text-white text-xs font-semibold hover:bg-primary-hover"
         >
           Lihat katalog
         </Link>
@@ -143,16 +145,16 @@ export const CheckoutPage: React.FC = () => {
   const isSubmitting = createOrder.isPending;
 
   return (
-    <main className="flex-1 max-w-6xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-8 text-left">
+    <main className="w-full max-w-6xl text-left">
       <Link
         to="/"
-        className="inline-flex items-center gap-2 text-xs font-semibold text-neutral-600 hover:text-neutral-950"
+        className="inline-flex items-center gap-2 text-xs font-semibold text-muted hover:text-ink"
       >
         <ArrowLeft className="w-4 h-4" />
         Lanjut belanja
       </Link>
 
-      <h1 className="mt-4 text-2xl font-bold tracking-tight text-neutral-950">Checkout</h1>
+      <h1 className="mt-3 text-2xl font-bold tracking-tight text-ink">Checkout</h1>
 
       {shortages.length > 0 && (
         <div role="alert" className="mt-6 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
@@ -178,14 +180,14 @@ export const CheckoutPage: React.FC = () => {
         </div>
       )}
 
-      <div className="mt-6 grid grid-cols-1 lg:grid-cols-5 gap-8 items-start">
+      <div className="mt-5 grid grid-cols-1 lg:grid-cols-5 gap-5 lg:gap-8 items-start">
         {/* Form data pembeli */}
         <form
           onSubmit={handleSubmit}
           noValidate
-          className="lg:col-span-3 bg-white rounded-2xl border border-neutral-200/80 p-6 space-y-5"
+          className="order-2 lg:order-1 lg:col-span-3 bg-surface rounded-2xl border border-line p-4 sm:p-6 space-y-5"
         >
-          <h2 className="text-sm font-bold text-neutral-900">Data Pembeli & Pengiriman</h2>
+          <h2 className="text-sm font-bold text-ink">Data Pembeli & Pengiriman</h2>
 
           <Field label="Nama lengkap" error={fieldErrors.customerName} htmlFor="customerName">
             <input
@@ -235,7 +237,7 @@ export const CheckoutPage: React.FC = () => {
           </Field>
 
           <fieldset className="space-y-2">
-            <legend className="text-xs font-semibold text-neutral-800">Metode pembayaran</legend>
+            <legend className="text-xs font-semibold text-ink">Metode pembayaran</legend>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               {(
                 [
@@ -247,8 +249,8 @@ export const CheckoutPage: React.FC = () => {
                   key={option.value}
                   className={`flex items-center gap-2 rounded-xl border px-3 py-2.5 text-xs cursor-pointer ${
                     form.paymentMethod === option.value
-                      ? 'border-neutral-950 bg-neutral-950 text-white'
-                      : 'border-neutral-200 text-neutral-800 hover:border-neutral-300'
+                      ? 'border-primary bg-primary text-white'
+                      : 'border-line text-ink hover:border-line'
                   }`}
                 >
                   <input
@@ -268,7 +270,7 @@ export const CheckoutPage: React.FC = () => {
           <button
             type="submit"
             disabled={isSubmitting || items.length === 0}
-            className="w-full h-12 rounded-xl bg-neutral-950 text-white text-sm font-bold hover:bg-neutral-800 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 cursor-pointer"
+            className="w-full h-12 rounded-xl bg-primary text-white text-sm font-bold hover:bg-primary-hover disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 cursor-pointer"
           >
             {isSubmitting && <Loader2 className="w-4 h-4 animate-spin" />}
             {isSubmitting ? 'Memproses pesanan...' : `Buat Pesanan · ${formatRupiah(subtotal)}`}
@@ -276,27 +278,31 @@ export const CheckoutPage: React.FC = () => {
         </form>
 
         {/* Ringkasan pesanan */}
-        <aside className="lg:col-span-2 bg-white rounded-2xl border border-neutral-200/80 p-6 space-y-4 lg:sticky lg:top-24">
-          <h2 className="text-sm font-bold text-neutral-900">Ringkasan Pesanan ({totalItems} barang)</h2>
+        <aside className="order-1 lg:order-2 lg:col-span-2 bg-surface rounded-2xl border border-line p-4 sm:p-6 space-y-4 lg:sticky lg:top-24">
+          <h2 className="text-sm font-bold text-ink">Ringkasan Pesanan ({totalItems} barang)</h2>
 
           {items.length === 0 ? (
-            <p className="text-xs text-neutral-500">Keranjang kosong setelah disesuaikan dengan stok.</p>
+            <p className="text-xs text-muted">Keranjang kosong setelah disesuaikan dengan stok.</p>
           ) : (
-            <ul className="divide-y divide-neutral-100">
+            <ul className="divide-y divide-line">
               {items.map(({ product, quantity }) => (
                 <li key={product.id} className="flex gap-3 py-3">
                   <img
                     src={product.images?.[0]?.image_url}
                     alt={product.name}
-                    className="w-14 h-14 rounded-xl object-cover bg-neutral-100 shrink-0"
+                    className="w-14 h-14 rounded-xl object-cover bg-canvas shrink-0"
                   />
                   <div className="flex-1 min-w-0">
-                    <p className="text-xs font-semibold text-neutral-900 line-clamp-1">{product.name}</p>
-                    <p className="text-[11px] text-neutral-500">
+                    <p className="text-xs font-semibold text-ink line-clamp-1">{product.name}</p>
+                    <p className="text-[11px] text-muted">
                       {quantity} × {formatRupiah(getEffectivePrice(product))}
                     </p>
+                    {/* Layar sempit: subtotal pindah ke bawah agar tidak berdesakan */}
+                    <p className="sm:hidden text-xs font-bold text-ink">
+                      {formatRupiah(getEffectivePrice(product) * quantity)}
+                    </p>
                   </div>
-                  <p className="text-xs font-bold text-neutral-900">
+                  <p className="hidden sm:block text-xs font-bold text-ink shrink-0">
                     {formatRupiah(getEffectivePrice(product) * quantity)}
                   </p>
                 </li>
@@ -304,16 +310,16 @@ export const CheckoutPage: React.FC = () => {
             </ul>
           )}
 
-          <div className="space-y-2 border-t border-neutral-200 pt-4 text-xs">
-            <div className="flex justify-between text-neutral-500">
+          <div className="space-y-2 border-t border-line pt-4 text-xs">
+            <div className="flex justify-between text-muted">
               <span>Subtotal</span>
-              <span className="font-semibold text-neutral-900">{formatRupiah(subtotal)}</span>
+              <span className="font-semibold text-ink">{formatRupiah(subtotal)}</span>
             </div>
-            <div className="flex justify-between text-neutral-500">
+            <div className="flex justify-between text-muted">
               <span>Ongkos kirim</span>
               <span className="font-semibold text-emerald-600">Gratis</span>
             </div>
-            <div className="flex justify-between text-sm font-extrabold text-neutral-900 pt-2 border-t border-neutral-100">
+            <div className="flex justify-between text-sm font-extrabold text-ink pt-2 border-t border-line">
               <span>Total</span>
               <span>{formatRupiah(subtotal)}</span>
             </div>
@@ -325,8 +331,8 @@ export const CheckoutPage: React.FC = () => {
 };
 
 function inputClass(error?: string) {
-  return `w-full rounded-xl border px-3 py-2.5 text-sm text-neutral-900 bg-white focus:outline-none focus:ring-2 focus:ring-neutral-900/10 ${
-    error ? 'border-red-400' : 'border-neutral-200 focus:border-neutral-900'
+  return `w-full rounded-xl border px-3 py-2.5 text-sm text-ink bg-white focus:outline-none focus:ring-2 focus:ring-primary/10 ${
+    error ? 'border-red-400' : 'border-line focus:border-primary'
   }`;
 }
 
@@ -343,7 +349,7 @@ function Field({
 }) {
   return (
     <div className="space-y-1.5">
-      <label htmlFor={htmlFor} className="block text-xs font-semibold text-neutral-800">
+      <label htmlFor={htmlFor} className="block text-xs font-semibold text-ink">
         {label}
       </label>
       {children}

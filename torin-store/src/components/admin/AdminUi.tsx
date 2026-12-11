@@ -13,7 +13,7 @@ interface PaginationMeta {
 export function Pagination({ meta, onPageChange }: { meta?: PaginationMeta; onPageChange: (page: number) => void }) {
   if (!meta) return null;
   return (
-    <div className="flex items-center justify-between text-xs text-neutral-500 pt-4">
+    <div className="flex items-center justify-between text-xs text-muted pt-4">
       <span>
         Total {meta.total} data · Halaman {meta.page} dari {Math.max(meta.totalPages, 1)}
       </span>
@@ -22,7 +22,7 @@ export function Pagination({ meta, onPageChange }: { meta?: PaginationMeta; onPa
           type="button"
           onClick={() => onPageChange(meta.page - 1)}
           disabled={!meta.hasPrevPage}
-          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-neutral-200 bg-white disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
+          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-line bg-white disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
         >
           <ChevronLeft className="w-3.5 h-3.5" /> Sebelumnya
         </button>
@@ -30,7 +30,7 @@ export function Pagination({ meta, onPageChange }: { meta?: PaginationMeta; onPa
           type="button"
           onClick={() => onPageChange(meta.page + 1)}
           disabled={!meta.hasNextPage}
-          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-neutral-200 bg-white disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
+          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-line bg-white disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
         >
           Berikutnya <ChevronRight className="w-3.5 h-3.5" />
         </button>
@@ -42,7 +42,7 @@ export function Pagination({ meta, onPageChange }: { meta?: PaginationMeta; onPa
 const ORDER_STATUS_STYLE: Record<AdminOrderStatus, { label: string; className: string }> = {
   pending: { label: 'Pending', className: 'bg-amber-50 text-amber-700 border-amber-200' },
   paid: { label: 'Paid', className: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
-  cancelled: { label: 'Cancelled', className: 'bg-neutral-100 text-neutral-500 border-neutral-200' },
+  cancelled: { label: 'Cancelled', className: 'bg-canvas text-muted border-line' },
 };
 
 export function OrderStatusBadge({ status }: { status: AdminOrderStatus }) {
@@ -58,7 +58,7 @@ export function ActiveBadge({ active }: { active: boolean }) {
   return (
     <span
       className={`inline-flex px-2 py-0.5 rounded-full border text-[11px] font-semibold ${
-        active ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-neutral-100 text-neutral-500 border-neutral-200'
+        active ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-canvas text-muted border-line'
       }`}
     >
       {active ? 'Aktif' : 'Nonaktif'}
@@ -68,7 +68,7 @@ export function ActiveBadge({ active }: { active: boolean }) {
 
 export function LoadingState({ text = 'Memuat data...' }: { text?: string }) {
   return (
-    <p className="flex items-center justify-center gap-2 py-12 text-sm text-neutral-500">
+    <p className="flex items-center justify-center gap-2 py-12 text-sm text-muted">
       <Loader2 className="w-4 h-4 animate-spin" /> {text}
     </p>
   );
@@ -102,18 +102,18 @@ export function ConfirmDialog({
   if (!open) return null;
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-      <div className="absolute inset-0 bg-neutral-950/40" onClick={onCancel} />
+      <div className="absolute inset-0 bg-ink/40" onClick={onCancel} />
       <div role="dialog" aria-modal="true" aria-labelledby="confirm-title" className="relative w-full max-w-sm rounded-2xl bg-white p-6 shadow-xl space-y-4">
-        <h2 id="confirm-title" className="text-base font-bold text-neutral-950">
+        <h2 id="confirm-title" className="text-base font-bold text-ink">
           {title}
         </h2>
-        <div className="text-sm text-neutral-600">{message}</div>
+        <div className="text-sm text-muted">{message}</div>
         <div className="flex justify-end gap-2">
           <button
             type="button"
             onClick={onCancel}
             disabled={isLoading}
-            className="px-4 py-2 rounded-xl border border-neutral-200 text-xs font-semibold cursor-pointer"
+            className="px-4 py-2 rounded-xl border border-line text-xs font-semibold cursor-pointer"
           >
             Batal
           </button>
@@ -147,7 +147,7 @@ export function FormField({
 }) {
   return (
     <div className="space-y-1.5">
-      <label htmlFor={htmlFor} className="block text-xs font-semibold text-neutral-800">
+      <label htmlFor={htmlFor} className="block text-xs font-semibold text-ink">
         {label}
       </label>
       {children}
@@ -156,7 +156,7 @@ export function FormField({
           {error}
         </p>
       ) : (
-        hint && <p className="text-[11px] text-neutral-400">{hint}</p>
+        hint && <p className="text-[11px] text-muted">{hint}</p>
       )}
     </div>
   );
@@ -181,7 +181,7 @@ export function CurrencyInput({
   const display = value === '' ? '' : new Intl.NumberFormat('id-ID').format(Number(value));
   return (
     <div className="relative">
-      <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-neutral-400">Rp</span>
+      <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-muted">Rp</span>
       <input
         id={id}
         type="text"
@@ -191,7 +191,7 @@ export function CurrencyInput({
         value={display}
         onChange={(e) => onChange(e.target.value.replace(/\D/g, '').replace(/^0+(?=\d)/, ''))}
         className={`w-full rounded-xl border pl-10 pr-3 py-2.5 text-sm bg-white focus:outline-none ${
-          hasError ? 'border-red-400' : 'border-neutral-200 focus:border-neutral-900'
+          hasError ? 'border-red-400' : 'border-line focus:border-primary'
         }`}
       />
     </div>

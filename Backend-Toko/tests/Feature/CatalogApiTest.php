@@ -1,9 +1,12 @@
 <?php
 
 use App\Models\Category;
+use App\Models\Order;
+use App\Models\OrderItem;
 use App\Models\Product;
 use App\Models\ProductImage;
 use App\Models\ProductSpec;
+use App\OrderStatus;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
@@ -207,4 +210,18 @@ describe('GET /api/products/{id}', function () {
         'soft deleted' => [fn () => tap(Product::factory()->create())->delete()->id],
         'malformed' => [fn () => 'bukan-uuid'],
     ]);
+});
+
+test('sold count sums quantities from non cancelled orders only', function () {
+    $product = Product::factory()->create();
+    Product::factory()->create(['name' => 'Belum Laku']);
+    OrderItem::factory()->for($product)->for(Order::factory())->create(['quantity' => 2]);
+    OrderItem::factory()->for($product)->for(Order::factory())->create(['quantity' => 3]);
+    OrderItem::factory()->for($product)->for(Order::factory()->state(['status' => OrderStatus::Cancelled]))->create(['quantity' => 10]);
+
+    $this->getJson("/api/products/{$product->id}")->assertJsonPath('sold_count', 5);
+
+    $list = collect($this->getJson('/api/products')->json('data'))->keyBy('name');
+    expect($list[$product->name]['sold_count'])->toBe(5)
+        ->and($list['Belum Laku']['sold_count'])->toBe(0);
 });

@@ -1,5 +1,7 @@
-import React, { useRef, useEffect } from 'react';
-import { Search, ShoppingBag, X } from 'lucide-react';
+import React, { useEffect, useRef } from 'react';
+import { Link } from 'react-router';
+import { Search, ShoppingCart, UserCog, X } from 'lucide-react';
+import { Logo } from './Logo';
 
 interface HeaderProps {
   searchQuery: string;
@@ -9,19 +11,13 @@ interface HeaderProps {
   onLogoClick?: () => void;
 }
 
-export const Header: React.FC<HeaderProps> = ({
-  searchQuery,
-  onSearchChange,
-  cartCount,
-  onOpenCart,
-  onLogoClick,
-}) => {
+export const Header: React.FC<HeaderProps> = ({ searchQuery, onSearchChange, cartCount, onOpenCart, onLogoClick }) => {
   const searchInputRef = useRef<HTMLInputElement>(null);
 
-  // Keyboard shortcut Ctrl+K / Cmd+K to focus search
+  // Ctrl+K / Cmd+K untuk fokus ke pencarian
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
         searchInputRef.current?.focus();
       }
@@ -30,71 +26,70 @@ export const Header: React.FC<HeaderProps> = ({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, []);
 
-  return (
-    <header className="sticky top-0 z-40 w-full border-b border-neutral-200/80 bg-white/90 backdrop-blur-md transition-all">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-18 flex items-center justify-between gap-4">
-        {/* Brand Logo */}
+  const searchField = (
+    <div className="relative flex-1 flex items-center">
+      <Search className="absolute left-3.5 w-4 h-4 text-muted pointer-events-none" />
+      <input
+        ref={searchInputRef}
+        type="search"
+        aria-label="Cari produk"
+        placeholder="Cari produk..."
+        value={searchQuery}
+        onChange={(e) => onSearchChange(e.target.value)}
+        className="w-full h-11 rounded-xl bg-canvas border border-line pl-10 pr-20 text-sm text-ink placeholder:text-muted focus:outline-none focus:border-primary focus:ring-4 focus:ring-primary/10"
+      />
+      {searchQuery ? (
         <button
-          onClick={(e) => {
-            e.preventDefault();
-            onLogoClick?.();
-          }}
-          className="flex items-center gap-2.5 text-neutral-900 group cursor-pointer text-left"
+          type="button"
+          onClick={() => onSearchChange('')}
+          aria-label="Hapus pencarian"
+          className="absolute right-3 p-1 rounded-full text-muted hover:text-ink cursor-pointer"
         >
-          <div className="w-9 h-9 rounded-xl bg-neutral-950 flex items-center justify-center text-white font-bold text-sm tracking-wider group-hover:bg-neutral-800 transition-colors shadow-xs">
-            T
-          </div>
-          <div className="flex flex-col">
-            <span className="font-extrabold text-lg tracking-tight leading-none text-neutral-950">TORIN</span>
-            <span className="text-[9px] tracking-widest text-neutral-400 uppercase font-mono">Store</span>
-          </div>
+          <X className="w-4 h-4" />
+        </button>
+      ) : (
+        <kbd className="hidden md:inline-flex absolute right-3 items-center gap-1 rounded-md border border-line bg-white px-1.5 py-0.5 text-[10px] font-medium text-muted">
+          Ctrl K
+        </kbd>
+      )}
+    </div>
+  );
+
+  return (
+    <header className="sticky top-0 z-40 w-full bg-white/90 backdrop-blur-md border-b border-line">
+      <div className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 h-16 lg:h-18 flex items-center gap-4 lg:gap-8">
+        <button type="button" onClick={onLogoClick} className="shrink-0 cursor-pointer" aria-label="MiniShop, ke beranda">
+          <Logo />
         </button>
 
-        {/* Minimalist Search Bar - Prominent Centerpiece */}
-        <div className="flex-1 max-w-2xl relative">
-          <div className="relative flex items-center w-full">
-            <Search className="absolute left-3.5 w-4 h-4 text-neutral-400 pointer-events-none transition-colors" />
-            <input
-              ref={searchInputRef}
-              type="text"
-              value={searchQuery}
-              onChange={(e) => onSearchChange(e.target.value)}
-              placeholder="Cari headphone, kemeja katun, jam tangan, sneakers..."
-              className="w-full pl-10 pr-20 py-2.5 bg-neutral-100 hover:bg-neutral-200/60 focus:bg-white text-neutral-900 placeholder:text-neutral-400 text-xs rounded-full border border-transparent focus:border-neutral-900 focus:outline-none focus:ring-1 focus:ring-neutral-900 transition-all font-sans"
-            />
-            
-            {searchQuery ? (
-              <button
-                onClick={() => onSearchChange('')}
-                className="absolute right-3 p-1 text-neutral-400 hover:text-neutral-700 rounded-full transition-colors cursor-pointer"
-                title="Hapus pencarian"
-              >
-                <X className="w-3.5 h-3.5" />
-              </button>
-            ) : (
-              <div className="absolute right-3 hidden sm:flex items-center gap-1 text-[10px] font-mono font-medium text-neutral-400 bg-neutral-200/60 px-1.5 py-0.5 rounded-md pointer-events-none">
-                Ctrl K
-              </div>
-            )}
-          </div>
-        </div>
+        <div className="hidden sm:flex flex-1 max-w-2xl">{searchField}</div>
 
-        {/* Right Action: Minimal Cart Button */}
-        <div className="flex items-center gap-2">
+        <div className="ml-auto flex items-center gap-1 sm:gap-2">
           <button
+            type="button"
             onClick={onOpenCart}
-            className="relative flex items-center justify-center w-10 h-10 rounded-full text-neutral-700 hover:text-neutral-950 hover:bg-neutral-100 transition-colors cursor-pointer"
-            aria-label="Keranjang Belanja"
+            aria-label={`Keranjang, ${cartCount} barang`}
+            className="relative w-11 h-11 flex items-center justify-center rounded-xl text-ink hover:bg-primary-soft hover:text-primary cursor-pointer"
           >
-            <ShoppingBag className="w-4.5 h-4.5 stroke-[1.8]" />
+            <ShoppingCart className="w-5 h-5" />
             {cartCount > 0 && (
-              <span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-4.5 px-1 bg-neutral-950 text-white text-[10px] font-mono font-bold rounded-full flex items-center justify-center">
-                {cartCount}
+              <span className="absolute top-1 right-1 min-w-5 h-5 px-1 rounded-full bg-red-500 text-white text-[10px] font-bold flex items-center justify-center ring-2 ring-white">
+                {cartCount > 99 ? '99+' : cartCount}
               </span>
             )}
           </button>
+          <span className="hidden sm:block w-px h-7 bg-line mx-1" />
+          <Link
+            to="/admin"
+            className="hidden sm:inline-flex items-center gap-2 h-11 px-3 rounded-xl text-sm font-medium text-muted hover:bg-primary-soft hover:text-primary"
+          >
+            <UserCog className="w-5 h-5" />
+            <span className="hidden md:inline">Admin</span>
+          </Link>
         </div>
       </div>
+
+      <div className="sm:hidden px-4 pb-3">{searchField}</div>
     </header>
   );
 };
