@@ -1,5 +1,5 @@
 import { apiClient } from '../lib/axios';
-import type { Category, Product, ProductDetail } from '../types';
+import type { Category, Order, Product, ProductDetail } from '../types';
 
 export interface ProductQueryParams {
   search?: string;
@@ -51,8 +51,8 @@ export const storeApi = {
     return data;
   },
 
-  createOrder: async (payload: CreateOrderPayload) => {
-    const { data } = await apiClient.post('/orders', payload);
+  createOrder: async (payload: CreateOrderPayload): Promise<Order> => {
+    const { data } = await apiClient.post<Order>('/orders', payload);
     return data;
   },
 

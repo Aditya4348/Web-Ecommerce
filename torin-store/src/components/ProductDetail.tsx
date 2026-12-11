@@ -68,7 +68,6 @@ export const ProductDetail: React.FC<ProductDetailProps> = ({
     [apiProduct],
   );
 
-  console.log("productDetail", product)
   const [selectedImage, setSelectedImage] = useState('');
   const [quantity, setQuantity] = useState<number>(1);
   const [activeTab, setActiveTab] = useState<'desc' | 'specs' | 'shipping'>('desc');

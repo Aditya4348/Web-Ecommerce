@@ -24,7 +24,6 @@ export const FilterSidebar: React.FC<FilterSidebarProps> = ({
     filters.maxPrice < 3000000 ||
     filters.onlyInStock;
 
-    console.log("categori", categories)
 
   return (
     <aside className="w-full bg-white rounded-2xl border border-neutral-200/80 p-5 shadow-xs sticky top-24 space-y-6 text-left">

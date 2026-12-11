@@ -1,6 +1,5 @@
 import { useState, useMemo } from 'react';
-import { CATEGORIES } from './data/dummyData';
-import type { FilterState, Product } from './types';
+import type { Category, FilterState, Product } from './types';
 import { Header } from './components/Header';
 import { Banner } from './components/Banner';
 import { CategoryBar } from './components/CategoryBar';
@@ -12,6 +11,9 @@ import { Footer } from './components/Footer';
 import { SlidersHorizontal } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { storeApi } from './services/storeApi';
+
+// Opsi "Semua Kategori" tidak dikirim backend, jadi ditambahkan di sisi client
+const ALL_CATEGORY: Category = { id: 'all', name: 'Semua Kategori', icon_name: 'LayoutGrid' };
 
 const INITIAL_FILTERS: FilterState = {
   searchQuery: '',
@@ -47,6 +49,10 @@ function App() {
       }),
   })
   const products = DataProduct.data?.data ?? [];
+  const categories = useMemo(
+    () => [ALL_CATEGORY, ...(DataCategory.data ?? [])],
+    [DataCategory.data],
+  );
 
   // Handle filter changes
   const handleFilterChange = (newFilters: Partial<FilterState>) => {
@@ -142,8 +148,13 @@ function App() {
           <Banner onExploreClick={scrollToProducts} />
 
           {/* 3. Kategori di bawah Banner */}
+          {DataCategory.isError && (
+            <p role="alert" className="max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 pt-4 text-xs text-red-600">
+              Gagal memuat kategori: {DataCategory.error.message}
+            </p>
+          )}
           <CategoryBar
-            categories={DataCategory.data ?? CATEGORIES}
+            categories={categories}
             selectedCategory={filters.selectedCategory}
             onSelectCategory={(categoryId) => handleFilterChange({ selectedCategory: categoryId })}
           />
@@ -165,7 +176,7 @@ function App() {
               {/* Kolom Kiri: Sidebar Filter */}
               <div className={`lg:block ${isMobileFilterOpen ? 'block' : 'hidden'} lg:col-span-1`}>
                 <FilterSidebar
-                  categories={DataCategory.data}
+                  categories={categories}
                   filters={filters}
                   onFilterChange={handleFilterChange}
                   onResetFilters={handleResetFilters}

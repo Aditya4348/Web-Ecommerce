@@ -32,11 +32,14 @@ export interface Product {
   sku: string;
   name: string;
   description: string;
+  summary?: string | null;
   base_price: number;
   sale_price: number | null; // null jika produk sedang tidak diskon
+  stock: number;
   is_in_stock: boolean;
   is_popular: boolean;
   is_new: boolean;
+  category_id?: string;
   category: Category;
   images: ProductImage[];
 
@@ -82,3 +85,24 @@ export interface FilterState {
   sortBy: "featured" | "price-asc" | "price-desc";
 }
 
+// Response POST /api/orders & GET /api/orders/{orderNumber} (camelCase dari backend)
+export interface OrderItem {
+  productId: string;
+  productName: string;
+  unitPrice: number;
+  quantity: number;
+  lineTotal: number;
+}
+
+export type OrderStatus = 'pending' | 'paid' | 'cancelled';
+
+export interface Order {
+  orderNumber: string;
+  customerName: string;
+  paymentMethod: string | null;
+  status: OrderStatus;
+  items: OrderItem[];
+  subtotal: number;
+  total: number;
+  createdAt: string;
+}

@@ -1,68 +1,59 @@
-# Dokumentasi Perancangan Basis Data: Torin Store
+# Dokumentasi Basis Data: MiniShop (Torin Store)
 
-Dokumentasi ini memuat spesifikasi skema basis data untuk **Torin Store**. Sistem dirancang dengan pendekatan *Guest Checkout / Direct Order* yang efisien tanpa memerlukan sistem autentikasi akun pengguna (`users`) maupun sistem ulasan/wishlist terpisah.
+Skema basis data untuk backend **Laravel** di folder `Backend-Toko/`. Sumber kebenaran adalah file migration di `Backend-Toko/database/migrations/`; dokumen ini merangkumnya.
+
+* **Engine:** SQLite (default lokal). Skema kompatibel dengan MySQL/PostgreSQL.
+* **Checkout:** *guest checkout*, pembeli tidak perlu akun; data kontak & alamat disimpan langsung di `orders`.
+* **Stok:** dihitung **per produk** (tidak ada varian warna/ukuran).
+* **Spesifikasi:** pasangan label–nilai per produk (`product_specs`), tampil di tab "Spesifikasi".
+* **Snapshot harga:** `order_items` menyalin nama & harga produk saat checkout, sehingga riwayat order tidak berubah walau produk diedit/dihapus.
+* **ID:** UUID untuk semua tabel toko; `users` memakai ID bawaan Laravel (bigint).
 
 ---
 
-## 1. Arsitektur & Prinsip Desain
-
-* **Engine Rekomendasi**: PostgreSQL 15+ (mendukung tipe data JSONB, UUID, dan Full-Text Search).
-* **Model Transaksi**: *Direct Checkout / Guest Order* — seluruh informasi pengiriman dan kontak pembeli tersimpan langsung (*embedded*) pada record pesanan.
-* **Integritas Finansial**: Tabel `order_items` mengunci salinan nama barang, harga beli riil, dan varian pada saat transaksi terjadi (*historical snapshot*).
-
----
-
-## 2. Diagram Hubungan Entitas (ERD)
+## 1. Diagram Hubungan Entitas (ERD)
 
 ```mermaid
 erDiagram
     CATEGORIES ||--o{ PRODUCTS : "mengelompokkan"
     PRODUCTS ||--o{ PRODUCT_IMAGES : "memiliki galeri"
-    PRODUCTS ||--o{ PRODUCT_VARIANTS : "memiliki varian"
     PRODUCTS ||--o{ PRODUCT_SPECS : "memiliki spesifikasi"
-    PRODUCTS ||--o{ ORDER_ITEMS : "dipesan dalam"
-    ORDERS ||--|{ ORDER_ITEMS : "memuat rincian"
-    AI_CHAT_SESSIONS ||--o{ AI_CHAT_MESSAGES : "memuat percakapan"
+    PRODUCTS ||--o{ ORDER_ITEMS : "dipesan sebagai"
+    ORDERS ||--|{ ORDER_ITEMS : "berisi"
 
     CATEGORIES {
-        string id PK
+        uuid id PK
         string name
+        string slug UK
         string icon_name
         int display_order
-        boolean is_active
+        bool is_active
     }
 
     PRODUCTS {
         uuid id PK
+        uuid category_id FK
         string sku UK
-        string category_id FK
         string name
-        text summary
+        string summary
         text description
-        numeric base_price
-        numeric sale_price
-        boolean is_in_stock
-        boolean is_popular
-        boolean is_new
-        timestamp created_at
+        decimal base_price
+        decimal sale_price
+        decimal effective_price "generated"
+        int stock
+        string image_url
+        bool is_popular
+        bool is_new
+        bool is_active
+        timestamp deleted_at "soft delete"
     }
 
     PRODUCT_IMAGES {
         uuid id PK
         uuid product_id FK
-        text image_url
+        string image_url
         int display_order
-        boolean is_primary
-    }
-
-    PRODUCT_VARIANTS {
-        uuid id PK
-        uuid product_id FK
-        string color_name
-        string color_hex
-        string size_label
-        string sku_variant UK
-        int stock_quantity
+        bool is_primary
     }
 
     PRODUCT_SPECS {
@@ -74,296 +65,141 @@ erDiagram
     }
 
     ORDERS {
-        string id PK "Nomor Pesanan"
+        uuid id PK
+        string order_number UK
         string customer_name
         string customer_phone
         string customer_email
         text shipping_address
-        numeric subtotal
-        numeric shipping_fee
-        numeric total_amount
-        string status
-        string tracking_number
         string payment_method
-        timestamp created_at
+        decimal subtotal
+        decimal total
+        string status
     }
 
     ORDER_ITEMS {
         uuid id PK
-        string order_id FK
+        uuid order_id FK
         uuid product_id FK
         string product_name
-        numeric price_at_purchase
-        string selected_variant
+        decimal unit_price
         int quantity
-        numeric subtotal
-    }
-
-    AI_CHAT_SESSIONS {
-        uuid id PK
-        timestamp started_at
-        timestamp last_activity
-    }
-
-    AI_CHAT_MESSAGES {
-        uuid id PK
-        uuid session_id FK
-        string sender "user atau assistant"
-        text message_text
-        jsonb recommended_products
-        timestamp created_at
+        decimal line_total
     }
 ```
 
 ---
 
-## 3. Rincian Skema & Kamus Data
+## 2. Kamus Data
 
-### 3.1. Tabel `categories`
-Menyimpan kelompok kategori barang untuk bar navigasi dan filter.
+Semua tabel di bawah memiliki `created_at` dan `updated_at`.
 
-| Kolom | Tipe Data | Keterangan |
-| :--- | :--- | :--- |
-| `id` | `VARCHAR(50)` | Primary Key (contoh: `elektronik`, `fashion-pria`, `sepatu`) |
-| `name` | `VARCHAR(100)` | Label kategori tampil (contoh: `Elektronik & Audio`) |
-| `icon_name` | `VARCHAR(50)` | Identifier icon Lucide (contoh: `Laptop`, `Shirt`, `Watch`) |
-| `display_order`| `INT DEFAULT 0` | Urutan penataan pada bar navigasi |
-| `is_active` | `BOOLEAN DEFAULT TRUE` | Status aktif/tampil |
+### 2.1. `categories`
+| Kolom | Tipe | Keterangan |
+|---|---|---|
+| `id` | UUID, PK | |
+| `name` | VARCHAR | Nama kategori (mis. "Elektronik & Audio") |
+| `slug` | VARCHAR, UNIQUE | Dipakai juga sebagai filter (`?category=elektronik`) |
+| `icon_name` | VARCHAR, NULL | Nama ikon lucide di frontend (`Laptop`, `Shirt`, `Watch`, `Footprints`, `Armchair`) |
+| `display_order` | INT UNSIGNED, default 0 | Urutan tampil |
+| `is_active` | BOOLEAN, default true | Kategori nonaktif tidak tampil di katalog |
 
----
+### 2.2. `products`
+| Kolom | Tipe | Keterangan |
+|---|---|---|
+| `id` | UUID, PK | |
+| `category_id` | UUID, FK → `categories.id` | `ON DELETE RESTRICT` (kategori berisi produk tidak bisa dihapus) |
+| `sku` | VARCHAR(64), UNIQUE | Kode produk |
+| `name` | VARCHAR | Nama produk |
+| `summary` | VARCHAR(500), NULL | Deskripsi singkat |
+| `description` | TEXT, NULL | Deskripsi lengkap |
+| `base_price` | DECIMAL(12,2) | Harga normal |
+| `sale_price` | DECIMAL(12,2), NULL | Harga diskon; NULL = tidak diskon. Harus lebih kecil dari `base_price` (divalidasi di API) |
+| `effective_price` | DECIMAL(12,2), **generated (stored)** | `COALESCE(sale_price, base_price)`, harga yang berlaku untuk filter, sort, dan checkout |
+| `stock` | INT UNSIGNED, default 0 | Stok tersedia; berkurang saat checkout, kembali saat order dibatalkan |
+| `image_url` | VARCHAR, NULL | Gambar utama (fallback bila tidak ada galeri) |
+| `is_popular` | BOOLEAN, default false | Diprioritaskan pada urutan "Koleksi Utama" |
+| `is_new` | BOOLEAN, default false | Label "Baru" |
+| `is_active` | BOOLEAN, default true | Produk nonaktif tidak tampil & tidak bisa di-checkout |
+| `deleted_at` | TIMESTAMP, NULL | Soft delete; riwayat order tetap utuh |
 
-### 3.2. Tabel `products`
-Menyimpan data master katalog produk.
+### 2.3. `product_images` *(opsional, galeri)*
+| Kolom | Tipe | Keterangan |
+|---|---|---|
+| `id` | UUID, PK | |
+| `product_id` | UUID, FK → `products.id` | `ON DELETE CASCADE` |
+| `image_url` | VARCHAR | URL gambar |
+| `display_order` | INT UNSIGNED, default 0 | Urutan galeri |
+| `is_primary` | BOOLEAN, default false | Gambar utama galeri |
 
-| Kolom | Tipe Data | Keterangan |
-| :--- | :--- | :--- |
-| `id` | `UUID` | Primary Key (`gen_random_uuid()`) |
-| `sku` | `VARCHAR(50)` | Kode stok unik resmi (contoh: `TRN-AUD-001`) |
-| `category_id` | `VARCHAR(50)` | Foreign Key merujuk ke `categories(id)` |
-| `name` | `VARCHAR(255)` | Nama lengkap barang |
-| `summary` | `VARCHAR(500)` | Deskripsi singkat (tampil pada kartu katalog) |
-| `description` | `TEXT` | Deskripsi mendalam (tampil pada halaman detail) |
-| `base_price` | `NUMERIC(12, 2)`| Harga acuan normal / coret |
-| `sale_price` | `NUMERIC(12, 2)`| Harga jual aktif saat ini |
-| `is_in_stock` | `BOOLEAN DEFAULT TRUE` | Penanda stok barang siap kirim |
-| `is_popular` | `BOOLEAN DEFAULT FALSE`| Flag kurasi terpopuler (Best Seller) |
-| `is_new` | `BOOLEAN DEFAULT FALSE`| Flag penanda rilis terbaru |
-| `created_at` | `TIMESTAMP WITH TIME ZONE` | Waktu produk ditambahkan |
-| `updated_at` | `TIMESTAMP WITH TIME ZONE` | Waktu terakhir diubah |
+### 2.4. `product_specs`
+| Kolom | Tipe | Keterangan |
+|---|---|---|
+| `id` | UUID, PK | |
+| `product_id` | UUID, FK → `products.id` | `ON DELETE CASCADE` |
+| `spec_label` | VARCHAR(100) | Mis. "Material", "Berat", "Garansi" |
+| `spec_value` | VARCHAR(255) | Mis. "100% Katun", "250 gram" |
+| `display_order` | INT UNSIGNED, default 0 | Urutan tampil |
 
----
+### 2.5. `orders` (Guest Checkout)
+| Kolom | Tipe | Keterangan |
+|---|---|---|
+| `id` | UUID, PK | |
+| `order_number` | VARCHAR(32), UNIQUE | Format acak `ORD-YYYYMMDD-XXXXXXXX` (tidak berurutan agar tidak mudah ditebak) |
+| `customer_name` | VARCHAR | Nama pembeli |
+| `customer_phone` | VARCHAR(32) | Nomor telepon |
+| `customer_email` | VARCHAR, NULL | Email (opsional) |
+| `shipping_address` | TEXT | Alamat pengiriman |
+| `payment_method` | VARCHAR(50), NULL | Default `cod` (tanpa payment gateway) |
+| `subtotal` | DECIMAL(12,2) | Jumlah seluruh `line_total` |
+| `total` | DECIMAL(12,2) | Sama dengan subtotal (ongkir gratis) |
+| `status` | VARCHAR(20), default `pending`, INDEX | `pending` / `paid` / `cancelled` (enum `App\OrderStatus`) |
 
-### 3.3. Tabel `product_images`
-Menyimpan banyak foto untuk galeri per produk.
+### 2.6. `order_items`
+| Kolom | Tipe | Keterangan |
+|---|---|---|
+| `id` | UUID, PK | |
+| `order_id` | UUID, FK → `orders.id` | `ON DELETE CASCADE` |
+| `product_id` | UUID, FK → `products.id` | `ON DELETE RESTRICT` (produk yang pernah dipesan hanya bisa di-soft delete) |
+| `product_name` | VARCHAR | Snapshot nama produk |
+| `unit_price` | DECIMAL(12,2) | Snapshot harga efektif saat checkout (dihitung di server) |
+| `quantity` | INT UNSIGNED | Jumlah dibeli |
+| `line_total` | DECIMAL(12,2) | `unit_price × quantity` |
 
-| Kolom | Tipe Data | Keterangan |
-| :--- | :--- | :--- |
-| `id` | `UUID` | Primary Key |
-| `product_id` | `UUID` | Foreign Key ke `products(id)` ON DELETE CASCADE |
-| `image_url` | `TEXT` | Tautan absolut file gambar (CDN / Object Storage) |
-| `display_order`| `INT DEFAULT 0` | Urutan tampilan di thumbnail slider |
-| `is_primary` | `BOOLEAN DEFAULT FALSE` | Foto utama untuk kartu katalog |
-
----
-
-### 3.4. Tabel `product_variants`
-Menyimpan kombinasi varian spesifik (warna, ukuran, dan stok fisik masing-masing).
-
-| Kolom | Tipe Data | Keterangan |
-| :--- | :--- | :--- |
-| `id` | `UUID` | Primary Key |
-| `product_id` | `UUID` | Foreign Key ke `products(id)` ON DELETE CASCADE |
-| `color_name` | `VARCHAR(50)` | Nama warna (contoh: `Matte Charcoal`, `Ecru`) |
-| `color_hex` | `VARCHAR(10)` | Kode warna hex untuk swatch (contoh: `#262626`) |
-| `size_label` | `VARCHAR(20)` | Ukuran pakaian/sepatu (contoh: `M`, `L`, `42`) |
-| `sku_variant` | `VARCHAR(70)` | SKU spesifik varian (`TRN-AUD-001-BLK`) |
-| `stock_quantity`| `INT DEFAULT 0` | Jumlah unit fisik tersedia |
-
----
-
-### 3.5. Tabel `product_specifications`
-Menyimpan parameter teknis terstruktur (material, bobot, dimensi, daya baterai).
-
-| Kolom | Tipe Data | Keterangan |
-| :--- | :--- | :--- |
-| `id` | `UUID` | Primary Key |
-| `product_id` | `UUID` | Foreign Key ke `products(id)` ON DELETE CASCADE |
-| `spec_label` | `VARCHAR(100)` | Label atribut (contoh: `Bahan`, `Bobot`, `Garansi`) |
-| `spec_value` | `TEXT` | Isi spesifikasi (contoh: `100% Combed Cotton 420 GSM`) |
-| `display_order`| `INT DEFAULT 0` | Urutan baris pada tabel spesifikasi |
-
----
-
-### 3.6. Tabel `orders` (Guest Checkout)
-Menyimpan transaksi pemesanan langsung tanpa akun pembeli.
-
-| Kolom | Tipe Data | Keterangan |
-| :--- | :--- | :--- |
-| `id` | `VARCHAR(32)` | Primary Key (Format: `TRN-YYYYMMDD-XXXXX`) |
-| `customer_name` | `VARCHAR(150)` | Nama lengkap penerima barang |
-| `customer_phone`| `VARCHAR(30)` | Nomor telepon / WhatsApp aktif |
-| `customer_email`| `VARCHAR(150)` | Alamat email untuk pengiriman tanda terima (invoice) |
-| `shipping_address`| `TEXT` | Alamat lengkap tujuan pengiriman |
-| `subtotal` | `NUMERIC(12, 2)`| Total harga barang sebelum ongkir |
-| `shipping_fee` | `NUMERIC(12, 2)`| Biaya pengiriman |
-| `total_amount` | `NUMERIC(12, 2)`| Total bersih yang harus dibayar |
-| `status` | `VARCHAR(30)` | `pending`, `paid`, `processing`, `shipped`, `completed`, `cancelled` |
-| `tracking_number`| `VARCHAR(100)` | Nomor resi ekspedisi (JNE / SiCepat / J&T) |
-| `payment_method` | `VARCHAR(50)` | Metode (Transfer Bank, QRIS, Virtual Account) |
-| `created_at` | `TIMESTAMP WITH TIME ZONE` | Waktu pemesanan dibuat |
+### 2.7. `users` (admin)
+Tabel bawaan Laravel ditambah kolom `is_admin` (BOOLEAN, default false). Hanya user dengan `is_admin = true` yang bisa mengakses `/api/admin/*`. Token login disimpan di `personal_access_tokens` (Laravel Sanctum).
 
 ---
 
-### 3.7. Tabel `order_items`
-Rincian setiap barang dalam transaksi pesanan (*historical record*).
+## 3. Index
 
-| Kolom | Tipe Data | Keterangan |
-| :--- | :--- | :--- |
-| `id` | `UUID` | Primary Key |
-| `order_id` | `VARCHAR(32)` | Foreign Key ke `orders(id)` ON DELETE CASCADE |
-| `product_id` | `UUID` | Foreign Key ke `products(id)` ON DELETE SET NULL |
-| `product_name` | `VARCHAR(255)` | Snapshot nama produk saat dibeli |
-| `price_at_purchase`| `NUMERIC(12, 2)`| Snapshot harga riil saat transaksi |
-| `selected_variant` | `VARCHAR(100)`| Catatan varian terpilih (contoh: `Matte Charcoal / 42`) |
-| `quantity` | `INT DEFAULT 1` | Kuantitas dibeli |
-| `subtotal` | `NUMERIC(12, 2)`| Hasil perkalian `price_at_purchase * quantity` |
+Index disesuaikan dengan filter katalog di frontend (`GET /api/products`).
 
----
+| Tabel | Index | Untuk |
+|---|---|---|
+| `products` | `(name)` | Pencarian nama (awalan) |
+| `products` | `(is_active, category_id, effective_price)` | Filter kategori + rentang/urut harga |
+| `products` | `(is_active, effective_price)` | Rentang harga & urut `price-asc` / `price-desc` |
+| `products` | `(is_active, stock)` | Filter "hanya yang tersedia" |
+| `products` | `(is_active, is_popular, created_at)` | Urutan "Koleksi Utama" (`featured`) |
+| `categories` | `(is_active, display_order)` | Daftar kategori aktif terurut |
+| `orders` | `(status)` | Filter status di admin |
 
-### 3.8. Tabel `ai_chat_sessions` & `ai_chat_messages`
-Menyimpan sesi interaksi asisten cerdas Torin AI Concierge.
-
-| Tabel | Kolom | Tipe Data | Keterangan |
-| :--- | :--- | :--- | :--- |
-| `ai_chat_sessions` | `id` | `UUID` | Primary Key per sesi browser |
-| | `started_at` | `TIMESTAMP` | Waktu sesi dibuka |
-| | `last_activity` | `TIMESTAMP` | Waktu pembaruan pesan terakhir |
-| `ai_chat_messages` | `id` | `UUID` | Primary Key per pesan |
-| | `session_id` | `UUID` | Foreign Key ke `ai_chat_sessions(id)` |
-| | `sender` | `VARCHAR(20)` | `user` atau `assistant` |
-| | `message_text`| `TEXT` | Teks isi pertanyaan / jawaban |
-| | `recommended_products` | `JSONB` | Array ID produk yang disarankan oleh AI |
-| | `created_at` | `TIMESTAMP` | Waktu pesan dikirim |
+Kolom UNIQUE (`categories.slug`, `products.sku`, `orders.order_number`) otomatis ter-index.
 
 ---
 
-## 4. Skrip DDL SQL (PostgreSQL Ready-to-Run)
+## 4. Aturan Bisnis Terkait Data
 
-```sql
--- Aktifkan ekstensi UUID
-CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
-
--- 1. TABEL KATEGORI
-CREATE TABLE categories (
-    id VARCHAR(50) PRIMARY KEY,
-    name VARCHAR(100) NOT NULL,
-    icon_name VARCHAR(50) NOT NULL DEFAULT 'LayoutGrid',
-    display_order INT NOT NULL DEFAULT 0,
-    is_active BOOLEAN NOT NULL DEFAULT TRUE
-);
-
--- 2. TABEL PRODUK
-CREATE TABLE products (
-    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    sku VARCHAR(50) NOT NULL UNIQUE,
-    category_id VARCHAR(50) NOT NULL REFERENCES categories(id) ON UPDATE CASCADE,
-    name VARCHAR(255) NOT NULL,
-    summary VARCHAR(500),
-    description TEXT,
-    base_price NUMERIC(12, 2) NOT NULL,
-    sale_price NUMERIC(12, 2) NOT NULL,
-    is_in_stock BOOLEAN NOT NULL DEFAULT TRUE,
-    is_popular BOOLEAN NOT NULL DEFAULT FALSE,
-    is_new BOOLEAN NOT NULL DEFAULT FALSE,
-    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
-    updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
-);
-
--- 3. TABEL GAMBAR PRODUK
-CREATE TABLE product_images (
-    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    product_id UUID NOT NULL REFERENCES products(id) ON DELETE CASCADE,
-    image_url TEXT NOT NULL,
-    display_order INT NOT NULL DEFAULT 0,
-    is_primary BOOLEAN NOT NULL DEFAULT FALSE
-);
-
--- 4. TABEL VARIAN PRODUK
-CREATE TABLE product_variants (
-    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    product_id UUID NOT NULL REFERENCES products(id) ON DELETE CASCADE,
-    color_name VARCHAR(50),
-    color_hex VARCHAR(10),
-    size_label VARCHAR(20),
-    sku_variant VARCHAR(70) UNIQUE,
-    stock_quantity INT NOT NULL DEFAULT 0
-);
-
--- 5. TABEL SPESIFIKASI PRODUK
-CREATE TABLE product_specifications (
-    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    product_id UUID NOT NULL REFERENCES products(id) ON DELETE CASCADE,
-    spec_label VARCHAR(100) NOT NULL,
-    spec_value TEXT NOT NULL,
-    display_order INT NOT NULL DEFAULT 0
-);
-
--- 6. TABEL PESANAN (GUEST CHECKOUT)
-CREATE TABLE orders (
-    id VARCHAR(32) PRIMARY KEY,
-    customer_name VARCHAR(150) NOT NULL,
-    customer_phone VARCHAR(30) NOT NULL,
-    customer_email VARCHAR(150),
-    shipping_address TEXT NOT NULL,
-    subtotal NUMERIC(12, 2) NOT NULL,
-    shipping_fee NUMERIC(12, 2) NOT NULL DEFAULT 0.00,
-    total_amount NUMERIC(12, 2) NOT NULL,
-    status VARCHAR(30) NOT NULL DEFAULT 'pending',
-    tracking_number VARCHAR(100),
-    payment_method VARCHAR(50),
-    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
-);
-
--- 7. TABEL ITEM RINCIAN PESANAN
-CREATE TABLE order_items (
-    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    order_id VARCHAR(32) NOT NULL REFERENCES orders(id) ON DELETE CASCADE,
-    product_id UUID REFERENCES products(id) ON DELETE SET NULL,
-    product_name VARCHAR(255) NOT NULL,
-    price_at_purchase NUMERIC(12, 2) NOT NULL,
-    selected_variant VARCHAR(100),
-    quantity INT NOT NULL DEFAULT 1,
-    subtotal NUMERIC(12, 2) NOT NULL
-);
-
--- 8. TABEL RIWAYAT CHAT AI
-CREATE TABLE ai_chat_sessions (
-    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    started_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
-    last_activity TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
-);
-
-CREATE TABLE ai_chat_messages (
-    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    session_id UUID NOT NULL REFERENCES ai_chat_sessions(id) ON DELETE CASCADE,
-    sender VARCHAR(20) NOT NULL CHECK (sender IN ('user', 'assistant')),
-    message_text TEXT NOT NULL,
-    recommended_products JSONB,
-    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
-);
-
--- INDEKS PERFORMA
-CREATE INDEX idx_products_category ON products(category_id);
-CREATE INDEX idx_products_sale_price ON products(sale_price);
-CREATE INDEX idx_products_filter ON products(category_id, sale_price, is_in_stock);
-CREATE INDEX idx_order_items_order ON order_items(order_id);
-CREATE INDEX idx_chat_messages_session ON ai_chat_messages(session_id);
-```
+* **Checkout** (`POST /api/orders`) berjalan dalam satu transaksi: produk dikunci (`lockForUpdate`), stok dicek, harga diambil dari `effective_price`, order & item dibuat, lalu `stock` dikurangi. Jika stok kurang, tidak ada data yang berubah (HTTP 409).
+* **Pembatalan order** oleh admin mengembalikan `stock` setiap item (juga untuk produk yang sudah di-soft delete). Order yang sudah `cancelled` tidak bisa diubah lagi.
+* **Hapus produk** oleh admin adalah soft delete: produk hilang dari katalog, tetapi tetap terbaca dari `order_items`.
 
 ---
 
-## 5. Ringkasan Keunggulan Skema Ini
+## 5. Seed Data
 
-1. **Ramping & Ringan**: Tanpa dependensi login/user management, pengguna dapat langsung bertransaksi dengan alur gesit (*zero friction checkout*).
-2. **Histori Pesanan Terlindungi**: Perubahan harga master di masa depan tidak akan merusak kalkulasi buku kas pada pesanan lama karena telah dilindungi kolom snapshot pada `order_items`.
-3. **Penyimpanan AI Terisolasi**: Log percakapan AI disimpan secara terpisah dalam sesi anonim, memudahkan pembersihan otomatis (*cron job garbage collection*) tanpa membebani tabel katalog utama.
+`php artisan migrate:fresh --seed` mengisi:
+* 5 kategori,
+* 12 produk (stok bervariasi, termasuk stok 0 dan stok 1–2, sebagian sedang diskon), masing-masing 3–5 spesifikasi,
+* 1 akun admin dari `ADMIN_EMAIL` / `ADMIN_PASSWORD` di `.env`.

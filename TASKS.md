@@ -39,16 +39,16 @@ Laravel masih instalasi baru: hanya model `User` + migration bawaan, belum ada `
 - [x] Hapus `selectedVariant` di `CreateOrderPayload` (`src/services/storeApi.ts`).
 - [x] Hapus pilihan warna & ukuran (state, helper `getAvailableSizes`, JSX) di `src/components/ProductDetail.tsx`.
 - [x] Spesifikasi (`ProductSpec`, tab "Spesifikasi") **dipertahankan**.
-- [ ] Perbarui `DOKUMENTASI_DATABASE.md` (masih memuat `product_variants` & `selected_variant`).
+- [x] Perbarui `DOKUMENTASI_DATABASE.md` (masih memuat `product_variants` & `selected_variant`).
 
 **Selesai jika:** `npm run lint` dan `npm run build` lolos, tidak ada lagi referensi varian.
 
 ### FE-3. Koneksi ke Backend Laravel & Sinkron Tipe
-- [ ] Ubah `.env.example` (dan `.env` lokal) → `VITE_API_BASE_URL=http://localhost:8000/api`; ganti fallback `http://localhost:3000/api` di `src/lib/axios.ts`; hapus komentar "NestJS".
-- [ ] Tambah `stock: number`, `summary?`, `category_id?` di tipe `Product` (`src/types/index.ts`) sesuai `ProductResource` backend.
-- [ ] Tambah tipe `Order` & `OrderItem` sesuai response `POST /api/orders` (camelCase): `{ orderNumber, customerName, paymentMethod, status, items: [{ productId, productName, unitPrice, quantity, lineTotal }], subtotal, total, createdAt }`.
-- [ ] Hapus `src/data/dummyData.ts` & fallback `?? CATEGORIES` di `App.tsx`; tampilkan state loading/error/kosong dari React Query.
-- [ ] Hapus `console.log` di `ProductDetail.tsx`.
+- [x] Ubah `.env.example` (dan `.env` lokal) → `VITE_API_BASE_URL=http://localhost:8000/api`; ganti fallback `http://localhost:3000/api` di `src/lib/axios.ts`; hapus komentar "NestJS".
+- [x] Tambah `stock: number`, `summary?`, `category_id?` di tipe `Product` (`src/types/index.ts`) sesuai `ProductResource` backend.
+- [x] Tambah tipe `Order` & `OrderItem` sesuai response `POST /api/orders` (camelCase): `{ orderNumber, customerName, paymentMethod, status, items: [{ productId, productName, unitPrice, quantity, lineTotal }], subtotal, total, createdAt }`.
+- [x] Hapus `src/data/dummyData.ts` & fallback `?? CATEGORIES` di `App.tsx`; tampilkan state loading/error/kosong dari React Query.
+- [x] Hapus `console.log` di `ProductDetail.tsx`.
 
 **Selesai jika:** katalog, filter, dan detail produk tampil dari data Laravel (`php artisan serve` + `npm run dev`) tanpa error di console.
 

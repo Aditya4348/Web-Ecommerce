@@ -21,7 +21,6 @@ export const ProductGrid: React.FC<ProductGridProps> = ({
   onSelectProduct,
 }) => {
 
-  console.log('products', products)
 
   return (
     <div className="w-full space-y-4">
