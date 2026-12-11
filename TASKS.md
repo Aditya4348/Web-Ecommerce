@@ -43,7 +43,51 @@ Laravel masih instalasi baru: hanya model `User` + migration bawaan, belum ada `
 
 **Selesai jika:** `npm run lint` dan `npm run build` lolos, tidak ada lagi referensi varian.
 
-> Catatan: admin, checkout ke API, pengecekan stok di cart, dan halaman "Order berhasil" belum masuk lingkup ini, tetapi wajib menurut PDF. Nanti dibuat task frontend tersendiri.
+### FE-3. Koneksi ke Backend Laravel & Sinkron Tipe
+- [ ] Ubah `.env.example` (dan `.env` lokal) → `VITE_API_BASE_URL=http://localhost:8000/api`; ganti fallback `http://localhost:3000/api` di `src/lib/axios.ts`; hapus komentar "NestJS".
+- [ ] Tambah `stock: number`, `summary?`, `category_id?` di tipe `Product` (`src/types/index.ts`) sesuai `ProductResource` backend.
+- [ ] Tambah tipe `Order` & `OrderItem` sesuai response `POST /api/orders` (camelCase): `{ orderNumber, customerName, paymentMethod, status, items: [{ productId, productName, unitPrice, quantity, lineTotal }], subtotal, total, createdAt }`.
+- [ ] Hapus `src/data/dummyData.ts` & fallback `?? CATEGORIES` di `App.tsx`; tampilkan state loading/error/kosong dari React Query.
+- [ ] Hapus `console.log` di `ProductDetail.tsx`.
+
+**Selesai jika:** katalog, filter, dan detail produk tampil dari data Laravel (`php artisan serve` + `npm run dev`) tanpa error di console.
+
+### FE-4. Cart (PDF 1.3)
+- [ ] Pindahkan state cart dari `App.tsx` ke `CartContext` (`src/context/CartContext.tsx`) + hook `useCart()`: `addItem`, `updateQuantity`, `removeItem`, `clear`, `totalItems`, `subtotal`.
+- [ ] **Validasi stok:** quantity tidak boleh melebihi `product.stock` — saat add to cart (list & detail), tombol `+` di cart, dan counter quantity di `ProductDetail`; tampilkan pesan "Stok tersisa N".
+- [ ] Produk stok 0 tidak bisa ditambahkan (tombol disabled).
+- [ ] Kalkulasi otomatis: `harga efektif × qty` per item dan subtotal (harga efektif = `sale_price ?? base_price`), dipusatkan di satu helper `getEffectivePrice()`.
+- [ ] *(Bonus PDF 1.5)* Persist cart di `localStorage` (simpan `productId`, snapshot produk, `quantity`); muat ulang saat refresh.
+
+**Selesai jika:** add/update/remove berjalan, total benar, qty tidak bisa melewati stok, cart tetap ada setelah refresh.
+
+### FE-5. Checkout & Halaman "Order Berhasil" (PDF 1.4)
+- [ ] Tambah routing (`react-router`): `/` katalog, `/products/:id` detail, `/checkout`, `/orders/:orderNumber`, `/admin/*`.
+- [ ] Tombol "Checkout" di `CartDrawer` → halaman `/checkout` (ganti `alert()` yang sekarang).
+- [ ] Form checkout: `customerName`, `customerPhone`, `customerEmail` (opsional), `shippingAddress`, `paymentMethod`; validasi dasar di client.
+- [ ] Submit via `useCreateOrderMutation` → `POST /api/orders` (kirim hanya `productId` & `quantity`).
+- [ ] Tangani error: **409** stok kurang → tampilkan item `errors.stock` (requested vs available) & sesuaikan qty di cart; **422** → tampilkan error per field.
+- [ ] Sukses → kosongkan cart, invalidate query produk (stok berubah), arahkan ke `/orders/:orderNumber`.
+- [ ] Halaman "Order berhasil": ringkasan dari `GET /api/orders/{orderNumber}` (nomor order, item, qty, harga, total) — tetap tampil saat di-refresh.
+
+**Selesai jika:** checkout membuat order di database, stok produk berkurang, dan halaman konfirmasi menampilkan ringkasan order.
+
+### FE-6. Admin Panel (PDF 1.2)
+- [ ] Halaman `/admin/login` → `POST /api/admin/login`; simpan token (sessionStorage) dan pasang header `Authorization: Bearer` lewat interceptor axios; respon 401 → logout & ke halaman login.
+- [ ] Guard route `/admin/*` (redirect ke login bila belum ada token); tombol logout → `POST /api/admin/logout`.
+- [ ] `adminApi` di `src/services/adminApi.ts` + hooks React Query (products & orders).
+- [ ] **Produk:** tabel list (cari nama/SKU, filter kategori & status, pagination) → `GET /api/admin/products`.
+- [ ] **Tambah/Edit produk:** form (kategori, SKU, nama, ringkasan, deskripsi, harga dasar, harga diskon, stok, URL gambar, aktif/populer/baru) + editor spesifikasi dinamis (tambah/hapus baris label–nilai) → `POST` / `PUT /api/admin/products/{id}`; tampilkan error 422 per field.
+- [ ] **Hapus produk** dengan dialog konfirmasi → `DELETE /api/admin/products/{id}`.
+- [ ] **Order:** list (filter status, cari nomor order/nama, pagination) → `GET /api/admin/orders`; detail order + item → `GET /api/admin/orders/{id}`.
+- [ ] *(Opsional)* Ubah status order (pending/paid/cancelled) → `PATCH /api/admin/orders/{id}/status`.
+
+**Selesai jika:** admin bisa login, tambah/edit/hapus produk (termasuk spesifikasi), serta melihat list & detail order.
+
+### FE-7. Responsive & Pengecekan Akhir
+- [ ] Cek tampilan mobile/tablet untuk katalog, detail, cart, checkout, konfirmasi, dan admin (tabel admin bisa scroll horizontal di mobile).
+- [ ] `npm run lint` & `npm run build` lolos.
+- [ ] Perbarui `torin-store/README.md` (masih template Vite): cara menjalankan, env, dan halaman yang tersedia.
 
 ---
 
@@ -117,17 +161,17 @@ Laravel masih instalasi baru: hanya model `User` + migration bawaan, belum ada `
 ## Sprint 3 — Checkout & Order (Paling Penting)
 
 ### BE-3.1 `POST /api/orders`
-- [ ] Validasi `StoreOrderRequest`: data pembeli wajib, `items` array min 1, `productId` harus ada, `quantity` ≥ 1; produk duplikat digabung jumlahnya.
-- [ ] Logika di `OrderService::checkout()`:
+- [x] Validasi `StoreOrderRequest`: data pembeli wajib, `items` array min 1, `productId` harus ada, `quantity` ≥ 1; produk duplikat digabung jumlahnya.
+- [x] Logika di `OrderService::checkout()`:
   1. `DB::transaction(...)`
   2. Ambil produk dengan `lockForUpdate()` (cegah stok minus saat checkout bersamaan).
   3. Cek `quantity <= stock` per item; jika kurang → **409/422** dengan detail `{ productId, requested, available }`.
   4. **Harga dihitung ulang di server**, jangan percaya harga dari client.
   5. Buat `orders` + `order_items`, lalu `decrement('stock', qty)`.
-- [ ] Response 201 berisi ringkasan order (nomor order, item, total) untuk halaman "Order berhasil".
+- [x] Response 201 berisi ringkasan order (nomor order, item, total) untuk halaman "Order berhasil".
 
 ### BE-3.2 `GET /api/orders/{order_number}` (publik)
-- [ ] Menampilkan ulang ringkasan order (mis. setelah refresh halaman konfirmasi).
+- [x] Menampilkan ulang ringkasan order (mis. setelah refresh halaman konfirmasi).
 
 **Selesai jika:** Feature test untuk: checkout sukses (stok berkurang), stok kurang (ditolak & stok tidak berubah), produk tidak ada, dan perhitungan total.
 
@@ -187,3 +231,8 @@ Laravel masih instalasi baru: hanya model `User` + migration bawaan, belum ada `
 1. Sprint 1 → 2: katalog di frontend bisa langsung memakai data dari Laravel.
 2. Sprint 3: bagian yang paling dinilai, kerjakan sebelum admin.
 3. Sprint 4 → 5.
+
+### Frontend
+1. FE-3 (koneksi API) → FE-4 (cart + validasi stok) → FE-5 (checkout + konfirmasi): alur utama yang dinilai PDF.
+2. FE-6 (admin panel).
+3. FE-7 (responsive, lint/build, README) sebelum Sprint 5 (dokumentasi & deploy).
