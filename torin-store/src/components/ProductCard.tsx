@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { Plus, Check, Heart, Star } from "lucide-react";
 import type { Product } from "../types";
 import { formatRupiah } from "../utils/formatters";
+import { useCart } from "../hooks/useCart";
 
 interface ProductCardProps {
   product: Product;
@@ -17,6 +18,9 @@ export const ProductCard: React.FC<ProductCardProps> = ({
 
   const [isLiked, setIsLiked] = useState(false);
   const [isAdded, setIsAdded] = useState(false);
+  const { getRemainingStock } = useCart();
+  const remainingStock = getRemainingStock(product);
+  const canAdd = product.stock > 0 && remainingStock > 0;
 
   const discountPercent = product.sale_price !== null && product.base_price
     ? Math.round(
@@ -26,7 +30,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
 
   const handleAdd = (e: React.MouseEvent) => {
     e.stopPropagation();
-    if (!product.is_in_stock) return;
+    if (!canAdd) return;
     onAddToCart(product);
     setIsAdded(true);
     setTimeout(() => setIsAdded(false), 1200);
@@ -137,15 +141,21 @@ export const ProductCard: React.FC<ProductCardProps> = ({
 
           <button
             onClick={handleAdd}
-            disabled={!product.is_in_stock}
+            disabled={!canAdd}
             className={`flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold transition-all duration-200 cursor-pointer ${
-              !product.is_in_stock
+              !canAdd
                 ? "bg-neutral-100 text-neutral-400 cursor-not-allowed"
                 : isAdded
                   ? "bg-emerald-600 text-white scale-95 shadow-sm"
                   : "bg-neutral-950 text-white hover:bg-neutral-800 active:scale-95 shadow-xs"
             }`}
-            title="Tambah ke Keranjang"
+            title={
+              product.stock <= 0
+                ? "Stok habis"
+                : remainingStock <= 0
+                  ? "Semua stok sudah ada di keranjang"
+                  : "Tambah ke Keranjang"
+            }
           >
             {isAdded ? (
               <>

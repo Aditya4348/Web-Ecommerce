@@ -6,11 +6,12 @@ import { CategoryBar } from './components/CategoryBar';
 import { FilterSidebar } from './components/FilterSidebar';
 import { ProductGrid } from './components/ProductGrid';
 import { ProductDetail } from './components/ProductDetail';
-import { CartDrawer, type CartItem } from './components/CartDrawer';
+import { CartDrawer } from './components/CartDrawer';
 import { Footer } from './components/Footer';
 import { SlidersHorizontal } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { storeApi } from './services/storeApi';
+import { useCart } from './hooks/useCart';
 
 // Opsi "Semua Kategori" tidak dikirim backend, jadi ditambahkan di sisi client
 const ALL_CATEGORY: Category = { id: 'all', name: 'Semua Kategori', icon_name: 'LayoutGrid' };
@@ -27,7 +28,7 @@ const INITIAL_FILTERS: FilterState = {
 function App() {
   const [filters, setFilters] = useState<FilterState>(INITIAL_FILTERS);
   const [selectedProductId, setSelectedProductId] = useState<string | null>(null);
-  const [cartItems, setCartItems] = useState<CartItem[]>([]);
+  const { addItem, totalItems: totalCartCount } = useCart();
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [isMobileFilterOpen, setIsMobileFilterOpen] = useState(false);
 
@@ -68,46 +69,10 @@ function App() {
     setFilters(INITIAL_FILTERS);
   };
 
-  // Cart Management
+  // Cart: jumlah otomatis dibatasi stok di CartContext
   const handleAddToCart = (product: Product, quantity: number = 1) => {
-    setCartItems((prev) => {
-      const existing = prev.find((item) => item.product.id === product.id);
-      if (existing) {
-        return prev.map((item) =>
-          item.product.id === product.id
-            ? { ...item, quantity: item.quantity + quantity }
-            : item
-        );
-      }
-      return [...prev, { product, quantity }];
-    });
+    addItem(product, quantity);
   };
-
-  const handleUpdateCartQuantity = (productId: string, delta: number) => {
-    setCartItems((prev) =>
-      prev
-        .map((item) => {
-          if (item.product.id === productId) {
-            const nextQty = item.quantity + delta;
-            return nextQty > 0 ? { ...item, quantity: nextQty } : null;
-          }
-          return item;
-        })
-        .filter(Boolean) as CartItem[]
-    );
-  };
-
-  const handleRemoveCartItem = (productId: string) => {
-    setCartItems((prev) => prev.filter((item) => item.product.id !== productId));
-  };
-
-  const handleClearCart = () => {
-    setCartItems([]);
-  };
-
-  const totalCartCount = useMemo(() => {
-    return cartItems.reduce((acc, item) => acc + item.quantity, 0);
-  }, [cartItems]);
 
   const scrollToProducts = () => {
     const el = document.getElementById('products-section');
@@ -218,10 +183,6 @@ function App() {
       <CartDrawer
         isOpen={isCartOpen}
         onClose={() => setIsCartOpen(false)}
-        items={cartItems}
-        onUpdateQuantity={handleUpdateCartQuantity}
-        onRemoveItem={handleRemoveCartItem}
-        onClearCart={handleClearCart}
       />
     </div>
   );

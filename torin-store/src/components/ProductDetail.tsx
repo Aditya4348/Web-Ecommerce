@@ -20,6 +20,7 @@ import type {
 import { formatRupiah } from '../utils/formatters';
 import { ProductCard } from './ProductCard';
 import { useProductDetailQuery } from '../hooks/useStoreQueries';
+import { useCart } from '../hooks/useCart';
 
 interface ProductDetailProps {
   productId: string;
@@ -70,6 +71,12 @@ export const ProductDetail: React.FC<ProductDetailProps> = ({
 
   const [selectedImage, setSelectedImage] = useState('');
   const [quantity, setQuantity] = useState<number>(1);
+  const { getQuantity, getRemainingStock } = useCart();
+  const inCart = apiProduct ? getQuantity(apiProduct.id) : 0;
+  const remainingStock = apiProduct ? getRemainingStock(apiProduct) : 0;
+  const canAdd = remainingStock > 0;
+  // Jumlah yang dipilih tidak boleh melebihi sisa stok (stok − yang sudah di cart)
+  const selectedQuantity = Math.max(1, Math.min(quantity, remainingStock));
   const [activeTab, setActiveTab] = useState<'desc' | 'specs' | 'shipping'>('desc');
   const [isCopied, setIsCopied] = useState(false);
   const [isLiked, setIsLiked] = useState(false);
@@ -95,8 +102,9 @@ export const ProductDetail: React.FC<ProductDetailProps> = ({
     : [];
 
   const handleAddToCart = () => {
-    if (!apiProduct?.is_in_stock) return;
-    onAddToCart(apiProduct, quantity);
+    if (!apiProduct || !canAdd) return;
+    onAddToCart(apiProduct, selectedQuantity);
+    setQuantity(1);
     setAddedSuccess(true);
     setTimeout(() => setAddedSuccess(false), 1500);
   };
@@ -290,18 +298,20 @@ export const ProductDetail: React.FC<ProductDetailProps> = ({
                 {/* Quantity Counter */}
                 <div className="flex items-center border border-neutral-300 bg-white rounded-xl overflow-hidden h-12 px-1">
                   <button
-                    onClick={() => setQuantity(Math.max(1, quantity - 1))}
-                    disabled={!product.inStock || quantity <= 1}
+                    onClick={() => setQuantity(Math.max(1, selectedQuantity - 1))}
+                    disabled={!canAdd || selectedQuantity <= 1}
+                    aria-label="Kurangi jumlah"
                     className="w-9 h-full flex items-center justify-center text-neutral-500 hover:text-neutral-900 disabled:opacity-30 cursor-pointer"
                   >
                     <Minus className="w-3.5 h-3.5" />
                   </button>
                   <span className="w-10 text-center font-mono font-bold text-sm text-neutral-900">
-                    {quantity}
+                    {canAdd ? selectedQuantity : 0}
                   </span>
                   <button
-                    onClick={() => setQuantity(quantity + 1)}
-                    disabled={!product.inStock}
+                    onClick={() => setQuantity(Math.min(remainingStock, selectedQuantity + 1))}
+                    disabled={!canAdd || selectedQuantity >= remainingStock}
+                    aria-label="Tambah jumlah"
                     className="w-9 h-full flex items-center justify-center text-neutral-500 hover:text-neutral-900 disabled:opacity-30 cursor-pointer"
                   >
                     <Plus className="w-3.5 h-3.5" />
@@ -311,9 +321,9 @@ export const ProductDetail: React.FC<ProductDetailProps> = ({
                 {/* Primary Button */}
                 <button
                   onClick={handleAddToCart}
-                  disabled={!product.inStock}
+                  disabled={!canAdd}
                   className={`flex-1 h-12 rounded-xl flex items-center justify-center gap-2 text-xs font-bold transition-all shadow-sm cursor-pointer ${
-                    !product.inStock
+                    !canAdd
                       ? 'bg-neutral-200 text-neutral-400 cursor-not-allowed'
                       : addedSuccess
                       ? 'bg-emerald-600 text-white'
@@ -323,7 +333,7 @@ export const ProductDetail: React.FC<ProductDetailProps> = ({
                   {addedSuccess ? (
                     <>
                       <Check className="w-4 h-4" />
-                      <span>Dimasukkan ({quantity})</span>
+                      <span>Masuk keranjang</span>
                     </>
                   ) : (
                     <>
@@ -334,14 +344,23 @@ export const ProductDetail: React.FC<ProductDetailProps> = ({
                 </button>
               </div>
 
+              {product.inStock && (
+                <p className={`text-xs ${canAdd ? 'text-neutral-500' : 'font-medium text-amber-600'}`}>
+                  {canAdd
+                    ? `Stok tersisa ${remainingStock}`
+                    : 'Semua stok sudah ada di keranjang'}
+                  {inCart > 0 && ` · ${inCart} di keranjang`}
+                </p>
+              )}
+
               {/* Instant Buy button */}
               <button
                 onClick={() => {
-                  if (!product.inStock) return;
-                  onAddToCart(apiProduct, quantity);
-                  alert(`Memproses checkout langsung untuk ${quantity}x ${product.name}`);
+                  if (!apiProduct || !canAdd) return;
+                  onAddToCart(apiProduct, selectedQuantity);
+                  alert(`Memproses checkout langsung untuk ${selectedQuantity}x ${product.name}`);
                 }}
-                disabled={!product.inStock}
+                disabled={!canAdd}
                 className="w-full h-11 rounded-xl border border-neutral-900 text-neutral-950 text-xs font-bold hover:bg-neutral-100 transition-colors cursor-pointer disabled:opacity-40"
               >
                 Beli Langsung Sekarang

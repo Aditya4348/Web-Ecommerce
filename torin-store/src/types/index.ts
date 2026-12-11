@@ -76,6 +76,11 @@ export interface ProductDetailView {
   specifications: { label: string; value: string }[];
 }
 
+export interface CartItem {
+  product: Product;
+  quantity: number;
+}
+
 export interface FilterState {
   searchQuery: string;
   selectedCategory: string;

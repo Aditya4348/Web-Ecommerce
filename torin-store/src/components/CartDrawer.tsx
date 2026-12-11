@@ -1,36 +1,22 @@
 import React from 'react';
 import { X, Trash2, ShoppingBag, ArrowRight } from 'lucide-react';
-import type { Product } from '../types';
 import { formatRupiah } from '../utils/formatters';
-
-export interface CartItem {
-  product: Product;
-  quantity: number;
-}
+import { getEffectivePrice } from '../utils/pricing';
+import { useCart } from '../hooks/useCart';
 
 interface CartDrawerProps {
   isOpen: boolean;
   onClose: () => void;
-  items: CartItem[];
-  onUpdateQuantity: (productId: string, delta: number) => void;
-  onRemoveItem: (productId: string) => void;
-  onClearCart: () => void;
 }
 
 export const CartDrawer: React.FC<CartDrawerProps> = ({
   isOpen,
   onClose,
-  items,
-  onUpdateQuantity,
-  onRemoveItem,
-  onClearCart,
 }) => {
+  const { items, subtotal: totalAmount, updateQuantity, removeItem, clear } = useCart();
+
   if (!isOpen) return null;
 
-  const totalAmount = items.reduce(
-    (sum, item) => sum + (item.product.sale_price ?? item.product.base_price) * item.quantity,
-    0
-  );
 
   return (
     <div className="fixed inset-0 z-50 flex justify-end">
@@ -78,15 +64,27 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                       {product.name}
                     </h4>
                     <p className="text-xs font-bold text-neutral-800">
-                      {formatRupiah(product.sale_price ?? product.base_price)}
+                      {formatRupiah(getEffectivePrice(product))}
                     </p>
+                    {quantity >= product.stock ? (
+                      <p className="text-[11px] font-medium text-amber-600">
+                        Jumlah maksimal sesuai stok ({product.stock})
+                      </p>
+                    ) : (
+                      product.stock - quantity <= 3 && (
+                        <p className="text-[11px] text-neutral-500">
+                          Stok tersisa {product.stock - quantity}
+                        </p>
+                      )
+                    )}
                   </div>
 
                   <div className="flex items-center justify-between mt-2">
                     {/* Quantity controls */}
                     <div className="flex items-center border border-neutral-200 rounded-lg overflow-hidden">
                       <button
-                        onClick={() => onUpdateQuantity(product.id, -1)}
+                        onClick={() => updateQuantity(product.id, quantity - 1)}
+                        aria-label="Kurangi jumlah"
                         className="px-2.5 py-0.5 text-xs font-bold text-neutral-600 hover:bg-neutral-100 cursor-pointer"
                       >
                         -
@@ -95,15 +93,17 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                         {quantity}
                       </span>
                       <button
-                        onClick={() => onUpdateQuantity(product.id, 1)}
-                        className="px-2.5 py-0.5 text-xs font-bold text-neutral-600 hover:bg-neutral-100 cursor-pointer"
+                        onClick={() => updateQuantity(product.id, quantity + 1)}
+                        disabled={quantity >= product.stock}
+                        aria-label="Tambah jumlah"
+                        className="px-2.5 py-0.5 text-xs font-bold text-neutral-600 hover:bg-neutral-100 cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed"
                       >
                         +
                       </button>
                     </div>
 
                     <button
-                      onClick={() => onRemoveItem(product.id)}
+                      onClick={() => removeItem(product.id)}
                       className="text-neutral-400 hover:text-rose-600 transition-colors cursor-pointer p-1"
                       title="Hapus"
                     >
@@ -145,7 +145,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
             <button
               onClick={() => {
                 alert(`Terima kasih! Pesanan sejumlah ${formatRupiah(totalAmount)} berhasil diproses.`);
-                onClearCart();
+                clear();
                 onClose();
               }}
               className="w-full flex items-center justify-center gap-2 py-3.5 rounded-full bg-neutral-950 text-white text-xs font-bold hover:bg-neutral-800 active:scale-95 transition-all shadow-md cursor-pointer"
