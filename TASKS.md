@@ -1,0 +1,162 @@
+# MiniShop — Task Pengerjaan
+
+Study Case: **"MiniShop" — Product Catalog & Cart**
+- Frontend: `torin-store/` (React 19 + Vite + Tailwind + React Query)
+- Backend: `Backend-Toko/` (Laravel 13, PHP 8.3, SQLite)
+
+## Asumsi
+- Stok dihitung **per produk** (tanpa varian/spesifikasi).
+- Admin login memakai **token Sanctum**; pembeli tidak perlu login.
+- ID memakai **UUID** (sesuai tipe `id: string` di frontend).
+
+## Kondisi Awal Backend
+Laravel masih instalasi baru: hanya model `User` + migration bawaan, belum ada `routes/api.php`, Sanctum, maupun tabel produk.
+
+---
+
+# TASK FRONTEND
+
+### FE-1. Hapus Floating AI Chat
+- [x] Hapus `src/components/FloatingAiChat.tsx` dan pemakaiannya di `App.tsx`.
+- [x] Hapus `askAssistant`, `ChatRequestMessage`, `ChatResponse` di `src/services/storeApi.ts`.
+- [x] Hapus `ChatMessage` di `src/types/index.ts`.
+- [x] Hapus `react-markdown` dari `package.json` jika tidak dipakai di tempat lain.
+
+**Selesai jika:** `npm run lint` dan `npm run build` lolos, tidak ada lagi pemanggilan `/chat`.
+
+> Catatan: admin, checkout ke API, pengecekan stok di cart, dan halaman "Order berhasil" belum masuk lingkup ini, tetapi wajib menurut PDF. Nanti dibuat task frontend tersendiri.
+
+---
+
+# TASK BACKEND
+
+## Sprint 1 — Fondasi & Database
+
+### BE-1.1 Setup API
+- [ ] `php artisan install:api` (membuat `routes/api.php` + memasang Sanctum).
+- [ ] Atur CORS untuk origin frontend (`http://localhost:5173`) via `config/cors.php` / env `FRONTEND_URL`.
+- [ ] Semua error dalam format JSON (`bootstrap/app.php`): 422 validasi, 404 tidak ditemukan, 401 belum login, 409 stok tidak cukup.
+- [ ] Endpoint `GET /api/health` → `{ "status": "ok" }`.
+
+**Selesai jika:** health check jalan dan request dari frontend tidak terblokir CORS.
+
+### BE-1.2 Migration & Model
+
+| Tabel | Kolom |
+|---|---|
+| `categories` | uuid id, name, slug (unique), icon_name, display_order, is_active, timestamps |
+| `products` | uuid id, category_id (FK), sku (unique), name, summary, description, base_price (decimal), sale_price (nullable), stock (unsigned int), image_url, is_popular, is_new, is_active, timestamps, softDeletes |
+| `product_images` *(opsional)* | uuid id, product_id (FK), image_url, display_order, is_primary |
+| `orders` | uuid id, order_number (unique, mis. `ORD-20261211-0001`), customer_name, customer_phone, customer_email (nullable), shipping_address, payment_method, subtotal, total, status (`pending`/`paid`/`cancelled`), timestamps |
+| `order_items` | uuid id, order_id (FK), product_id (FK), product_name, unit_price, quantity, line_total *(nama & harga disalin saat order dibuat)* |
+| `users` | tambah kolom `is_admin` (boolean) |
+
+- [ ] Buat migration semua tabel di atas.
+- [ ] Model memakai `HasUuids`, relasi, dan `casts` (harga & boolean).
+
+**Selesai jika:** `php artisan migrate:fresh` di SQLite lolos tanpa error.
+
+### BE-1.3 Factory & Seeder
+- [ ] `CategorySeeder`: 4–5 kategori.
+- [ ] `ProductSeeder`: 10–15 produk, gambar URL dummy (mis. picsum), stok bervariasi — minimal 1 produk stok 0 dan 1 produk stok kecil (1–2).
+- [ ] `AdminSeeder`: 1 akun admin, kredensial dari `.env` (didokumentasikan di `.env.example`), bukan hardcode.
+
+**Selesai jika:** setelah `migrate:fresh --seed` katalog langsung berisi data.
+
+---
+
+## Sprint 2 — API Katalog (Publik)
+
+### BE-2.1 `GET /api/categories`
+- [ ] Hanya kategori aktif, urut `display_order`, dengan jumlah produk (`withCount`).
+- [ ] Bentuk response sesuai tipe `Category` di frontend.
+
+### BE-2.2 `GET /api/products`
+- [ ] Parameter: `search` (nama), `category` (id/slug), `minPrice`, `maxPrice`, `onlyInStock`, `sortBy` (`featured`/`price-asc`/`price-desc`), `page`, `limit`.
+- [ ] Filter & sort harga memakai harga efektif `COALESCE(sale_price, base_price)`.
+- [ ] Validasi lewat FormRequest `ProductIndexRequest`.
+- [ ] Response **sama dengan `PaginatedResponse` frontend**:
+  ```json
+  { "data": [], "meta": { "total": 0, "page": 1, "limit": 12, "totalPages": 0, "hasNextPage": false, "hasPrevPage": false } }
+  ```
+  (berbeda dari pagination bawaan Laravel → buat helper/Resource Collection sendiri)
+- [ ] Setiap produk berisi `stock` (angka) dan `is_in_stock`.
+
+### BE-2.3 `GET /api/products/{id}`
+- [ ] Detail produk + kategori + gambar; 404 jika tidak ada/tidak aktif.
+- [ ] Pakai API Resource (`ProductResource`, `CategoryResource`).
+
+**Selesai jika:** setiap kombinasi filter memberi hasil benar (Feature test).
+
+---
+
+## Sprint 3 — Checkout & Order (Paling Penting)
+
+### BE-3.1 `POST /api/orders`
+- [ ] Validasi `StoreOrderRequest`: data pembeli wajib, `items` array min 1, `productId` harus ada, `quantity` ≥ 1; produk duplikat digabung jumlahnya.
+- [ ] Logika di `OrderService::checkout()`:
+  1. `DB::transaction(...)`
+  2. Ambil produk dengan `lockForUpdate()` (cegah stok minus saat checkout bersamaan).
+  3. Cek `quantity <= stock` per item; jika kurang → **409/422** dengan detail `{ productId, requested, available }`.
+  4. **Harga dihitung ulang di server**, jangan percaya harga dari client.
+  5. Buat `orders` + `order_items`, lalu `decrement('stock', qty)`.
+- [ ] Response 201 berisi ringkasan order (nomor order, item, total) untuk halaman "Order berhasil".
+
+### BE-3.2 `GET /api/orders/{order_number}` (publik)
+- [ ] Menampilkan ulang ringkasan order (mis. setelah refresh halaman konfirmasi).
+
+**Selesai jika:** Feature test untuk: checkout sukses (stok berkurang), stok kurang (ditolak & stok tidak berubah), produk tidak ada, dan perhitungan total.
+
+---
+
+## Sprint 4 — Admin
+
+### BE-4.1 Auth Admin
+- [ ] `POST /api/admin/login` → token Sanctum; `POST /api/admin/logout`; `GET /api/admin/me`.
+- [ ] Middleware `admin` (cek `is_admin`); semua `/api/admin/*` memakai `auth:sanctum` + `admin`.
+
+### BE-4.2 CRUD Produk
+- [ ] `GET /api/admin/products` (termasuk nonaktif), `POST`, `GET {id}`, `PUT/PATCH {id}`, `DELETE {id}` (soft delete).
+- [ ] Validasi `StoreProductRequest` / `UpdateProductRequest`: sku unik, harga ≥ 0, `sale_price` < `base_price`, stok ≥ 0, `category_id` harus ada.
+- [ ] *(Opsional)* CRUD kategori.
+
+### BE-4.3 Order (Admin)
+- [ ] `GET /api/admin/orders`: filter status, cari nomor order/nama pembeli, pagination.
+- [ ] `GET /api/admin/orders/{id}`: detail order + item.
+- [ ] *(Opsional)* `PATCH /api/admin/orders/{id}/status`; jika dibatalkan, stok dikembalikan dalam transaksi.
+
+**Selesai jika:** tanpa token → 401, bukan admin → 403, CRUD berjalan sesuai aturan validasi.
+
+---
+
+## Sprint 5 — Testing, Dokumentasi, Deploy
+
+- [ ] **BE-5.1 Testing:** Feature test semua endpoint (fokus checkout & stok), `php artisan test`, rapikan dengan Pint.
+- [ ] **BE-5.2 README.md:** overview, tech stack + alasan, cara menjalankan (`composer install`, salin `.env`, `key:generate`, `migrate --seed`), tabel endpoint + contoh request/response, known limitations.
+- [ ] **BE-5.3 AI_USAGE.md:** AI tools yang dipakai + 1–2 contoh prompt bagian krusial (checkout & pengurangan stok).
+- [ ] **BE-5.4 *(Nilai plus)*:** deploy backend (Railway/Render) dan frontend (Vercel).
+
+---
+
+## Ringkasan Endpoint
+
+| Method | Endpoint | Akses |
+|---|---|---|
+| GET | `/api/health` | Publik |
+| GET | `/api/categories` | Publik |
+| GET | `/api/products` | Publik |
+| GET | `/api/products/{id}` | Publik |
+| POST | `/api/orders` | Publik |
+| GET | `/api/orders/{order_number}` | Publik |
+| POST | `/api/admin/login` | Publik |
+| POST | `/api/admin/logout` | Admin |
+| GET | `/api/admin/me` | Admin |
+| GET / POST | `/api/admin/products` | Admin |
+| GET / PUT / PATCH / DELETE | `/api/admin/products/{id}` | Admin |
+| GET | `/api/admin/orders` | Admin |
+| GET | `/api/admin/orders/{id}` | Admin |
+
+## Urutan Pengerjaan
+1. Sprint 1 → 2: katalog di frontend bisa langsung memakai data dari Laravel.
+2. Sprint 3: bagian yang paling dinilai, kerjakan sebelum admin.
+3. Sprint 4 → 5.
