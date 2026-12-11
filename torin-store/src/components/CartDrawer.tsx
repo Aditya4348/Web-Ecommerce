@@ -56,7 +56,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                 className="flex gap-3.5 p-3 rounded-2xl border border-neutral-100 hover:border-neutral-200 transition-colors"
               >
                 <img
-                  src={product.images?.[0].image_url}
+                  src={product.images?.[0]?.image_url}
                   alt={product.name}
                   className="w-18 h-18 rounded-xl object-cover bg-neutral-100 shrink-0"
                 />

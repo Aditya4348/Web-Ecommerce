@@ -19,7 +19,7 @@ class StoreProductRequest extends FormRequest
     {
         return [
             'category_id' => ['required', 'uuid', 'exists:categories,id'],
-            'sku' => ['required', 'string', 'max:64', 'unique:products,sku'],
+            'sku' => ['nullable', 'string', 'max:64', 'unique:products,sku'], // kosong → dibuat otomatis
             'name' => ['required', 'string', 'max:255'],
             'summary' => ['nullable', 'string', 'max:500'],
             'description' => ['nullable', 'string', 'max:10000'],

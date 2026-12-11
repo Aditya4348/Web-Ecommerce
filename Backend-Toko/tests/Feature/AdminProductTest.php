@@ -149,3 +149,26 @@ test('deleting a product soft deletes it and keeps order history', function () {
 test('returns 404 for unknown product', function () {
     $this->getJson('/api/admin/products/00000000-0000-0000-0000-000000000000')->assertNotFound();
 });
+
+test('generates sku automatically when empty', function () {
+    $category = Category::factory()->create(['slug' => 'elektronik']);
+    Product::factory()->for($category)->create(['sku' => 'ELE-001']);
+
+    $first = $this->postJson('/api/admin/products', validProductPayload(['category_id' => $category->id, 'sku' => '']))
+        ->assertCreated()
+        ->json('sku');
+    $second = $this->postJson('/api/admin/products', validProductPayload(['category_id' => $category->id, 'sku' => null]))
+        ->assertCreated()
+        ->json('sku');
+
+    expect($first)->toBe('ELE-002')->and($second)->toBe('ELE-003');
+});
+
+test('generated sku skips numbers used by soft deleted products', function () {
+    $category = Category::factory()->create(['slug' => 'sepatu']);
+    Product::factory()->for($category)->create(['sku' => 'SEP-001'])->delete();
+
+    $this->postJson('/api/admin/products', validProductPayload(['category_id' => $category->id, 'sku' => '']))
+        ->assertCreated()
+        ->assertJsonPath('sku', 'SEP-002');
+});

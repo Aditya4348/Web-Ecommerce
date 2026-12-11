@@ -53,34 +53,34 @@ Laravel masih instalasi baru: hanya model `User` + migration bawaan, belum ada `
 **Selesai jika:** katalog, filter, dan detail produk tampil dari data Laravel (`php artisan serve` + `npm run dev`) tanpa error di console.
 
 ### FE-4. Cart (PDF 1.3)
-- [ ] Pindahkan state cart dari `App.tsx` ke `CartContext` (`src/context/CartContext.tsx`) + hook `useCart()`: `addItem`, `updateQuantity`, `removeItem`, `clear`, `totalItems`, `subtotal`.
-- [ ] **Validasi stok:** quantity tidak boleh melebihi `product.stock` — saat add to cart (list & detail), tombol `+` di cart, dan counter quantity di `ProductDetail`; tampilkan pesan "Stok tersisa N".
-- [ ] Produk stok 0 tidak bisa ditambahkan (tombol disabled).
-- [ ] Kalkulasi otomatis: `harga efektif × qty` per item dan subtotal (harga efektif = `sale_price ?? base_price`), dipusatkan di satu helper `getEffectivePrice()`.
-- [ ] *(Bonus PDF 1.5)* Persist cart di `localStorage` (simpan `productId`, snapshot produk, `quantity`); muat ulang saat refresh.
+- [x] Pindahkan state cart dari `App.tsx` ke `CartContext` (`src/context/CartContext.tsx`, konteks di `src/context/cart.ts`) + hook `useCart()` (`src/hooks/useCart.ts`): `addItem`, `updateQuantity`, `removeItem`, `clear`, `totalItems`, `subtotal`.
+- [x] **Validasi stok:** quantity tidak boleh melebihi `product.stock` — saat add to cart (list & detail), tombol `+` di cart, dan counter quantity di `ProductDetail`; tampilkan pesan "Stok tersisa N".
+- [x] Produk stok 0 tidak bisa ditambahkan (tombol disabled).
+- [x] Kalkulasi otomatis: `harga efektif × qty` per item dan subtotal (harga efektif = `sale_price ?? base_price`), dipusatkan di satu helper `getEffectivePrice()`.
+- [x] *(Bonus PDF 1.5)* Persist cart di `localStorage` (simpan `productId`, snapshot produk, `quantity`); muat ulang saat refresh.
 
 **Selesai jika:** add/update/remove berjalan, total benar, qty tidak bisa melewati stok, cart tetap ada setelah refresh.
 
 ### FE-5. Checkout & Halaman "Order Berhasil" (PDF 1.4)
-- [ ] Tambah routing (`react-router`): `/` katalog, `/products/:id` detail, `/checkout`, `/orders/:orderNumber`, `/admin/*`.
-- [ ] Tombol "Checkout" di `CartDrawer` → halaman `/checkout` (ganti `alert()` yang sekarang).
-- [ ] Form checkout: `customerName`, `customerPhone`, `customerEmail` (opsional), `shippingAddress`, `paymentMethod`; validasi dasar di client.
-- [ ] Submit via `useCreateOrderMutation` → `POST /api/orders` (kirim hanya `productId` & `quantity`).
-- [ ] Tangani error: **409** stok kurang → tampilkan item `errors.stock` (requested vs available) & sesuaikan qty di cart; **422** → tampilkan error per field.
-- [ ] Sukses → kosongkan cart, invalidate query produk (stok berubah), arahkan ke `/orders/:orderNumber`.
-- [ ] Halaman "Order berhasil": ringkasan dari `GET /api/orders/{orderNumber}` (nomor order, item, qty, harga, total) — tetap tampil saat di-refresh.
+- [x] Tambah routing (`react-router`): `/` katalog, `/products/:id` detail, `/checkout`, `/orders/:orderNumber`, `/admin/*`.
+- [x] Tombol "Checkout" di `CartDrawer` → halaman `/checkout` (ganti `alert()` yang sekarang).
+- [x] Form checkout: `customerName`, `customerPhone`, `customerEmail` (opsional), `shippingAddress`, `paymentMethod`; validasi dasar di client.
+- [x] Submit via `useCreateOrderMutation` → `POST /api/orders` (kirim hanya `productId` & `quantity`).
+- [x] Tangani error: **409** stok kurang → tampilkan item `errors.stock` (requested vs available) & sesuaikan qty di cart; **422** → tampilkan error per field.
+- [x] Sukses → kosongkan cart, invalidate query produk (stok berubah), arahkan ke `/orders/:orderNumber`.
+- [x] Halaman "Order berhasil": ringkasan dari `GET /api/orders/{orderNumber}` (nomor order, item, qty, harga, total) — tetap tampil saat di-refresh.
 
 **Selesai jika:** checkout membuat order di database, stok produk berkurang, dan halaman konfirmasi menampilkan ringkasan order.
 
 ### FE-6. Admin Panel (PDF 1.2)
-- [ ] Halaman `/admin/login` → `POST /api/admin/login`; simpan token (sessionStorage) dan pasang header `Authorization: Bearer` lewat interceptor axios; respon 401 → logout & ke halaman login.
-- [ ] Guard route `/admin/*` (redirect ke login bila belum ada token); tombol logout → `POST /api/admin/logout`.
-- [ ] `adminApi` di `src/services/adminApi.ts` + hooks React Query (products & orders).
-- [ ] **Produk:** tabel list (cari nama/SKU, filter kategori & status, pagination) → `GET /api/admin/products`.
-- [ ] **Tambah/Edit produk:** form (kategori, SKU, nama, ringkasan, deskripsi, harga dasar, harga diskon, stok, URL gambar, aktif/populer/baru) + editor spesifikasi dinamis (tambah/hapus baris label–nilai) → `POST` / `PUT /api/admin/products/{id}`; tampilkan error 422 per field.
-- [ ] **Hapus produk** dengan dialog konfirmasi → `DELETE /api/admin/products/{id}`.
-- [ ] **Order:** list (filter status, cari nomor order/nama, pagination) → `GET /api/admin/orders`; detail order + item → `GET /api/admin/orders/{id}`.
-- [ ] *(Opsional)* Ubah status order (pending/paid/cancelled) → `PATCH /api/admin/orders/{id}/status`.
+- [x] Halaman `/admin/login` → `POST /api/admin/login`; simpan token (sessionStorage) dan pasang header `Authorization: Bearer` lewat interceptor axios; respon 401 → logout & ke halaman login.
+- [x] Guard route `/admin/*` (redirect ke login bila belum ada token); tombol logout → `POST /api/admin/logout`.
+- [x] `adminApi` di `src/services/adminApi.ts` + hooks React Query (products & orders).
+- [x] **Produk:** tabel list (cari nama/SKU, filter kategori & status, pagination) → `GET /api/admin/products`.
+- [x] **Tambah/Edit produk:** form (kategori, SKU, nama, ringkasan, deskripsi, harga dasar, harga diskon, stok, URL gambar, aktif/populer/baru) + editor spesifikasi dinamis (tambah/hapus baris label–nilai) → `POST` / `PUT /api/admin/products/{id}`; tampilkan error 422 per field.
+- [x] **Hapus produk** dengan dialog konfirmasi → `DELETE /api/admin/products/{id}`.
+- [x] **Order:** list (filter status, cari nomor order/nama, pagination) → `GET /api/admin/orders`; detail order + item → `GET /api/admin/orders/{id}`.
+- [x] *(Opsional)* Ubah status order (pending/paid/cancelled) → `PATCH /api/admin/orders/{id}/status`.
 
 **Selesai jika:** admin bisa login, tambah/edit/hapus produk (termasuk spesifikasi), serta melihat list & detail order.
 

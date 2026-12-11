@@ -14,6 +14,7 @@ import { useCategoriesQuery, useProductsQuery } from './hooks/useStoreQueries';
 import { useCart } from './hooks/useCart';
 import { CheckoutPage } from './pages/CheckoutPage';
 import { OrderSuccessPage } from './pages/OrderSuccessPage';
+import { AdminRoutes } from './pages/admin/AdminRoutes';
 
 // Opsi "Semua Kategori" tidak dikirim backend, jadi ditambahkan di sisi client
 const ALL_CATEGORY: Category = { id: 'all', name: 'Semua Kategori', icon_name: 'LayoutGrid' };
@@ -45,7 +46,8 @@ function PlaceholderPage({ title, description }: { title: string; description: s
   );
 }
 
-function App() {
+/** Halaman toko (katalog, detail, checkout, konfirmasi) dengan header, footer, dan cart. */
+function Storefront() {
   const navigate = useNavigate();
   const location = useLocation();
   const [filters, setFilters] = useState<FilterState>(INITIAL_FILTERS);
@@ -128,10 +130,6 @@ function App() {
         />
         <Route path="/checkout" element={<CheckoutPage />} />
         <Route path="/orders/:orderNumber" element={<OrderSuccessPage />} />
-        <Route
-          path="/admin/*"
-          element={<PlaceholderPage title="Admin Panel" description="Halaman admin sedang disiapkan (FE-6)." />}
-        />
         <Route
           path="*"
           element={<PlaceholderPage title="Halaman tidak ditemukan" description="Alamat yang Anda buka tidak tersedia." />}
@@ -216,6 +214,12 @@ function App() {
       />
     </div>
   );
+}
+
+/** Admin memakai layout sendiri; selain itu tampilkan toko. */
+function App() {
+  const location = useLocation();
+  return location.pathname.startsWith('/admin') ? <AdminRoutes /> : <Storefront />;
 }
 
 export default App;

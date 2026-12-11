@@ -7,11 +7,13 @@ use App\Http\Requests\Admin\ProductIndexRequest;
 use App\Http\Requests\Admin\StoreProductRequest;
 use App\Http\Requests\Admin\UpdateProductRequest;
 use App\Http\Resources\Admin\ProductResource;
+use App\Models\Category;
 use App\Models\Product;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 class ProductController extends Controller
 {
@@ -43,7 +45,13 @@ class ProductController extends Controller
     public function store(StoreProductRequest $request): JsonResponse
     {
         $product = DB::transaction(function () use ($request): Product {
-            $product = Product::create($request->safe()->except('specifications'));
+            $attributes = $request->safe()->except('specifications');
+
+            if (blank($attributes['sku'] ?? null)) {
+                $attributes['sku'] = $this->generateSku(Category::findOrFail($attributes['category_id']));
+            }
+
+            $product = Product::create($attributes);
             $this->syncSpecifications($product, $request->validated('specifications', []));
 
             return $product;
@@ -104,6 +112,22 @@ class ProductController extends Controller
                 'display_order' => $specification['display_order'] ?? $index + 1,
             ]);
         }
+    }
+
+    /**
+     * SKU otomatis: 3 huruf dari slug kategori + nomor urut, mis. `ELE-004`.
+     * Produk yang sudah di-soft delete ikut dihitung agar SKU lama tidak dipakai ulang.
+     */
+    private function generateSku(Category $category): string
+    {
+        $prefix = Str::upper(Str::substr(preg_replace('/[^a-z]/i', '', $category->slug) ?: 'PRD', 0, 3));
+        $number = Product::withTrashed()->where('sku', 'like', "{$prefix}-%")->count() + 1;
+
+        do {
+            $sku = sprintf('%s-%03d', $prefix, $number++);
+        } while (Product::withTrashed()->where('sku', $sku)->exists());
+
+        return $sku;
     }
 
     private function loadDetail(Product $product): Product
