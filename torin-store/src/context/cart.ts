@@ -12,6 +12,8 @@ export interface CartContextValue {
   /** Set quantity absolut (1..stok). Quantity < 1 menghapus item. */
   updateQuantity: (productId: string, quantity: number) => void;
   removeItem: (productId: string) => void;
+  /** Perbarui stok produk di cart (mis. dari respons 409) dan potong quantity; stok 0 → item dihapus. */
+  applyStockLimit: (productId: string, available: number) => void;
   clear: () => void;
   /** Quantity produk yang sudah ada di cart. */
   getQuantity: (productId: string) => number;

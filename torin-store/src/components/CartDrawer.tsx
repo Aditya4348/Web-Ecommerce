@@ -3,6 +3,7 @@ import { X, Trash2, ShoppingBag, ArrowRight } from 'lucide-react';
 import { formatRupiah } from '../utils/formatters';
 import { getEffectivePrice } from '../utils/pricing';
 import { useCart } from '../hooks/useCart';
+import { useNavigate } from 'react-router';
 
 interface CartDrawerProps {
   isOpen: boolean;
@@ -13,7 +14,8 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
   isOpen,
   onClose,
 }) => {
-  const { items, subtotal: totalAmount, updateQuantity, removeItem, clear } = useCart();
+  const { items, subtotal: totalAmount, updateQuantity, removeItem } = useCart();
+  const navigate = useNavigate();
 
   if (!isOpen) return null;
 
@@ -144,13 +146,12 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
 
             <button
               onClick={() => {
-                alert(`Terima kasih! Pesanan sejumlah ${formatRupiah(totalAmount)} berhasil diproses.`);
-                clear();
                 onClose();
+                navigate('/checkout');
               }}
               className="w-full flex items-center justify-center gap-2 py-3.5 rounded-full bg-neutral-950 text-white text-xs font-bold hover:bg-neutral-800 active:scale-95 transition-all shadow-md cursor-pointer"
             >
-              <span>Lanjut ke Pembayaran</span>
+              <span>Checkout</span>
               <ArrowRight className="w-4 h-4" />
             </button>
           </div>

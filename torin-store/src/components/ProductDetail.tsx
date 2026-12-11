@@ -21,6 +21,7 @@ import { formatRupiah } from '../utils/formatters';
 import { ProductCard } from './ProductCard';
 import { useProductDetailQuery } from '../hooks/useStoreQueries';
 import { useCart } from '../hooks/useCart';
+import { useNavigate } from 'react-router';
 
 interface ProductDetailProps {
   productId: string;
@@ -72,6 +73,7 @@ export const ProductDetail: React.FC<ProductDetailProps> = ({
   const [selectedImage, setSelectedImage] = useState('');
   const [quantity, setQuantity] = useState<number>(1);
   const { getQuantity, getRemainingStock } = useCart();
+  const navigate = useNavigate();
   const inCart = apiProduct ? getQuantity(apiProduct.id) : 0;
   const remainingStock = apiProduct ? getRemainingStock(apiProduct) : 0;
   const canAdd = remainingStock > 0;
@@ -358,7 +360,7 @@ export const ProductDetail: React.FC<ProductDetailProps> = ({
                 onClick={() => {
                   if (!apiProduct || !canAdd) return;
                   onAddToCart(apiProduct, selectedQuantity);
-                  alert(`Memproses checkout langsung untuk ${selectedQuantity}x ${product.name}`);
+                  navigate('/checkout');
                 }}
                 disabled={!canAdd}
                 className="w-full h-11 rounded-xl border border-neutral-900 text-neutral-950 text-xs font-bold hover:bg-neutral-100 transition-colors cursor-pointer disabled:opacity-40"

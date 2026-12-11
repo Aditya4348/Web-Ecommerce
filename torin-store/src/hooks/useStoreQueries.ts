@@ -11,6 +11,7 @@ export const storeKeys = {
   products: (params?: ProductQueryParams) =>
     [...storeKeys.all, 'products', params ?? {}] as const,
   productDetail: (id: string) => [...storeKeys.all, 'product', id] as const,
+  order: (orderNumber: string) => [...storeKeys.all, 'order', orderNumber] as const,
 };
 
 export function useCategoriesQuery() {
@@ -40,8 +41,22 @@ export function useCreateOrderMutation() {
 
   return useMutation({
     mutationFn: (payload: CreateOrderPayload) => storeApi.createOrder(payload),
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: storeKeys.all });
+    onSuccess: (order) => {
+      // Ringkasan langsung tersedia di halaman konfirmasi tanpa request ulang
+      qc.setQueryData(storeKeys.order(order.orderNumber), order);
+      // Stok produk berubah setelah checkout
+      qc.invalidateQueries({ queryKey: [...storeKeys.all, 'products'] });
+      qc.invalidateQueries({ queryKey: [...storeKeys.all, 'product'] });
+      qc.invalidateQueries({ queryKey: storeKeys.categories() });
     },
+  });
+}
+
+export function useOrderQuery(orderNumber: string) {
+  return useQuery({
+    queryKey: storeKeys.order(orderNumber),
+    queryFn: () => storeApi.getOrder(orderNumber),
+    enabled: Boolean(orderNumber),
+    retry: false,
   });
 }

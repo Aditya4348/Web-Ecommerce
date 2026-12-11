@@ -102,6 +102,21 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setItems((prev) => prev.filter((item) => item.product.id !== productId));
   }, []);
 
+  const applyStockLimit = useCallback((productId: string, available: number) => {
+    setItems((prev) =>
+      prev
+        .map((item) =>
+          item.product.id === productId
+            ? {
+                product: { ...item.product, stock: available, is_in_stock: available > 0 },
+                quantity: clampToStock(item.quantity, available),
+              }
+            : item,
+        )
+        .filter((item) => item.quantity > 0),
+    );
+  }, []);
+
   const clear = useCallback(() => setItems([]), []);
 
   const value = useMemo<CartContextValue>(
@@ -112,11 +127,12 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
       addItem,
       updateQuantity,
       removeItem,
+      applyStockLimit,
       clear,
       getQuantity,
       getRemainingStock,
     }),
-    [items, addItem, updateQuantity, removeItem, clear, getQuantity, getRemainingStock],
+    [items, addItem, updateQuantity, removeItem, applyStockLimit, clear, getQuantity, getRemainingStock],
   );
 
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>;

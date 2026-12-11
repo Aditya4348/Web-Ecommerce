@@ -9,9 +9,11 @@ import { ProductDetail } from './components/ProductDetail';
 import { CartDrawer } from './components/CartDrawer';
 import { Footer } from './components/Footer';
 import { SlidersHorizontal } from 'lucide-react';
-import { useQuery } from '@tanstack/react-query';
-import { storeApi } from './services/storeApi';
+import { Link, Route, Routes, useLocation, useNavigate, useParams } from 'react-router';
+import { useCategoriesQuery, useProductsQuery } from './hooks/useStoreQueries';
 import { useCart } from './hooks/useCart';
+import { CheckoutPage } from './pages/CheckoutPage';
+import { OrderSuccessPage } from './pages/OrderSuccessPage';
 
 // Opsi "Semua Kategori" tidak dikirim backend, jadi ditambahkan di sisi client
 const ALL_CATEGORY: Category = { id: 'all', name: 'Semua Kategori', icon_name: 'LayoutGrid' };
@@ -25,30 +27,42 @@ const INITIAL_FILTERS: FilterState = {
   sortBy: 'featured',
 };
 
+/** Halaman detail: ambil id dari URL `/products/:id`. */
+function ProductDetailRoute(props: Omit<React.ComponentProps<typeof ProductDetail>, 'productId'>) {
+  const { id = '' } = useParams();
+  return <ProductDetail key={id} productId={id} {...props} />;
+}
+
+function PlaceholderPage({ title, description }: { title: string; description: string }) {
+  return (
+    <main className="flex-1 max-w-3xl mx-auto w-full px-4 py-20 text-center space-y-3">
+      <h1 className="text-xl font-bold text-neutral-900">{title}</h1>
+      <p className="text-sm text-neutral-500">{description}</p>
+      <Link to="/" className="inline-block text-sm font-semibold text-neutral-900 underline">
+        Kembali ke katalog
+      </Link>
+    </main>
+  );
+}
+
 function App() {
+  const navigate = useNavigate();
+  const location = useLocation();
   const [filters, setFilters] = useState<FilterState>(INITIAL_FILTERS);
-  const [selectedProductId, setSelectedProductId] = useState<string | null>(null);
   const { addItem, totalItems: totalCartCount } = useCart();
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [isMobileFilterOpen, setIsMobileFilterOpen] = useState(false);
 
-  const DataCategory = useQuery({
-    queryKey: ["category"],
-    queryFn: storeApi.getCategories,
-  })
+  const DataCategory = useCategoriesQuery();
 
-  const DataProduct = useQuery({
-    queryKey: ["product", filters],
-    queryFn: () =>
-      storeApi.getProducts({
-        search: filters.searchQuery.trim() || undefined,
-        category: filters.selectedCategory === 'all' ? undefined : filters.selectedCategory,
-        minPrice: filters.minPrice,
-        maxPrice: filters.maxPrice,
-        onlyInStock: filters.onlyInStock,
-        sortBy: filters.sortBy,
-      }),
-  })
+  const DataProduct = useProductsQuery({
+    search: filters.searchQuery.trim() || undefined,
+    category: filters.selectedCategory === 'all' ? undefined : filters.selectedCategory,
+    minPrice: filters.minPrice,
+    maxPrice: filters.maxPrice,
+    onlyInStock: filters.onlyInStock,
+    sortBy: filters.sortBy,
+  });
   const products = DataProduct.data?.data ?? [];
   const categories = useMemo(
     () => [ALL_CATEGORY, ...(DataCategory.data ?? [])],
@@ -58,8 +72,8 @@ function App() {
   // Handle filter changes
   const handleFilterChange = (newFilters: Partial<FilterState>) => {
     // If user searches while on a product detail page, go back to catalog to see results
-    if (newFilters.searchQuery !== undefined && selectedProductId) {
-      setSelectedProductId(null);
+    if (newFilters.searchQuery !== undefined && location.pathname !== '/') {
+      navigate('/');
     }
     setFilters((prev) => ({ ...prev, ...newFilters }));
   };
@@ -67,6 +81,11 @@ function App() {
   // Reset filters
   const handleResetFilters = () => {
     setFilters(INITIAL_FILTERS);
+  };
+
+  const openProduct = (product: Product) => {
+    navigate(`/products/${product.id}`);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   // Cart: jumlah otomatis dibatasi stok di CartContext
@@ -90,24 +109,36 @@ function App() {
         cartCount={totalCartCount}
         onOpenCart={() => setIsCartOpen(true)}
         onLogoClick={() => {
-          setSelectedProductId(null);
+          navigate('/');
           window.scrollTo({ top: 0, behavior: 'smooth' });
         }}
       />
 
-      {/* Main Content Area: Switch between Detail Page and Catalog */}
-      {selectedProductId ? (
-        <ProductDetail
-          productId={selectedProductId}
-          allProducts={products}
-          onBack={() => setSelectedProductId(null)}
-          onAddToCart={handleAddToCart}
-          onSelectProduct={(p) => {
-            setSelectedProductId(p.id);
-            window.scrollTo({ top: 0, behavior: 'smooth' });
-          }}
+      <Routes>
+        <Route
+          path="/products/:id"
+          element={
+            <ProductDetailRoute
+              allProducts={products}
+              onBack={() => navigate('/')}
+              onAddToCart={handleAddToCart}
+              onSelectProduct={openProduct}
+            />
+          }
         />
-      ) : (
+        <Route path="/checkout" element={<CheckoutPage />} />
+        <Route path="/orders/:orderNumber" element={<OrderSuccessPage />} />
+        <Route
+          path="/admin/*"
+          element={<PlaceholderPage title="Admin Panel" description="Halaman admin sedang disiapkan (FE-6)." />}
+        />
+        <Route
+          path="*"
+          element={<PlaceholderPage title="Halaman tidak ditemukan" description="Alamat yang Anda buka tidak tersedia." />}
+        />
+        <Route
+          path="/"
+          element={
         <>
           {/* 2. Banner di bawah Header */}
           <Banner onExploreClick={scrollToProducts} />
@@ -164,17 +195,16 @@ function App() {
                     onFilterChange={handleFilterChange}
                     onResetFilters={handleResetFilters}
                     onAddToCart={(p) => handleAddToCart(p, 1)}
-                    onSelectProduct={(p) => {
-                      setSelectedProductId(p.id);
-                      window.scrollTo({ top: 0, behavior: 'smooth' });
-                    }}
+                    onSelectProduct={openProduct}
                   />
                 )}
               </div>
             </div>
           </main>
         </>
-      )}
+          }
+        />
+      </Routes>
 
       {/* 5. Footer */}
       <Footer />

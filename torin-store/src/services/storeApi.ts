@@ -51,6 +51,11 @@ export const storeApi = {
     return data;
   },
 
+  getOrder: async (orderNumber: string): Promise<Order> => {
+    const { data } = await apiClient.get<Order>(`/orders/${encodeURIComponent(orderNumber)}`);
+    return data;
+  },
+
   createOrder: async (payload: CreateOrderPayload): Promise<Order> => {
     const { data } = await apiClient.post<Order>('/orders', payload);
     return data;
