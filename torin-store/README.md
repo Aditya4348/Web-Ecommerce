@@ -53,6 +53,10 @@ Origin frontend harus diizinkan di backend lewat `FRONTEND_URL` (default `http:/
 | `npm run preview` | Menjalankan hasil build |
 | `npm run lint` | ESLint |
 
+### Docker
+
+Image produksi (build Vite + Nginx dengan fallback SPA) ada di `Dockerfile`. Cara termudah menjalankan frontend + backend sekaligus: `docker compose up --build` dari root repository (lihat [README utama](../README.md)).
+
 ## Halaman
 
 ### Toko (publik)
@@ -63,8 +67,10 @@ Origin frontend harus diizinkan di backend lewat `FRONTEND_URL` (default `http:/
 | `/products/:id` | Detail produk: galeri, harga, stok, spesifikasi, tambah ke keranjang |
 | `/checkout` | Form data pembeli + ringkasan pesanan |
 | `/orders/:orderNumber` | Konfirmasi "Order berhasil" (tetap tampil saat di-refresh) |
+| `/favorites` | Produk favorit (disimpan di perangkat) |
+| `/orders` | Lacak Pesanan: cari nomor pesanan + daftar pesanan dari perangkat ini |
 
-Keranjang tampil sebagai drawer dari ikon tas di header.
+Keranjang tampil sebagai drawer dari ikon keranjang di header. Navigasi: sidebar di desktop, navigasi bawah di mobile.
 
 ### Admin
 
@@ -87,6 +93,8 @@ Akun admin dibuat oleh `AdminSeeder` di backend dari `ADMIN_EMAIL` / `ADMIN_PASS
 - **Checkout** mengirim hanya `productId` dan `quantity`; harga dihitung ulang di server.
   - **409** (stok berubah): item yang kurang ditampilkan dan keranjang disesuaikan otomatis.
   - **422**: pesan error tampil per field.
+- **Favorit & riwayat pesanan** disimpan di `localStorage` (`minishop-favorites-v1`, `minishop-orders-v1`).
+- **Jumlah terjual** di kartu produk berasal dari data order asli (`sold_count` dari backend), bukan data dummy.
 - **Token admin** disimpan di `sessionStorage` dan dikirim sebagai `Authorization: Bearer` hanya untuk endpoint `/admin/*`. Respons 401 membuat admin otomatis logout.
 
 ## Struktur Folder
@@ -95,14 +103,15 @@ Akun admin dibuat oleh `AdminSeeder` di backend dari `ADMIN_EMAIL` / `ADMIN_PASS
 src/
 ├── components/         # Komponen toko (Header, ProductCard, CartDrawer, ...)
 │   └── admin/          # Komponen UI admin (tabel, dialog, input Rupiah, tombol WA)
-├── context/            # CartProvider (state keranjang + localStorage)
+├── assets/             # Latar hero/confetti & ikon kategori 3D
+├── context/            # CartProvider & FavoritesProvider (localStorage)
 ├── hooks/              # useCart, query/mutation React Query (toko & admin)
 ├── lib/                # axios (ApiError, interceptor), queryClient, adminAuth
-├── pages/              # CheckoutPage, OrderSuccessPage
+├── pages/              # Checkout, OrderSuccess, Favorites, TrackOrder
 │   └── admin/          # Halaman & routing admin
 ├── services/           # storeApi, adminApi
 ├── types/              # Tipe data sesuai response backend
-└── utils/              # formatRupiah, getEffectivePrice, helper WhatsApp
+└── utils/              # formatRupiah, getEffectivePrice, helper WhatsApp, konstanta katalog
 ```
 
 ## Known Limitations
@@ -111,4 +120,4 @@ src/
 - Ongkos kirim selalu gratis.
 - Data produk di keranjang (`localStorage`) bisa usang; stok final tetap divalidasi backend saat checkout.
 - Deploy ke Vercel/Netlify membutuhkan rewrite semua route ke `index.html` (SPA), agar refresh di `/orders/...` atau `/admin/...` tidak 404.
-- Rating dan wishlist di kartu produk hanya tampilan (belum tersimpan).
+- Favorit dan riwayat pesanan hanya tersimpan di perangkat (tidak ada akun pembeli).

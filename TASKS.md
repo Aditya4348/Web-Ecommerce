@@ -203,8 +203,8 @@ Laravel masih instalasi baru: hanya model `User` + migration bawaan, belum ada `
 ## Sprint 5 — Testing, Dokumentasi, Deploy
 
 - [ ] **BE-5.1 Testing:** Feature test semua endpoint (fokus checkout & stok), `php artisan test`, rapikan dengan Pint.
-- [ ] **BE-5.2 README.md:** overview, tech stack + alasan, cara menjalankan (`composer install`, salin `.env`, `key:generate`, `migrate --seed`), tabel endpoint + contoh request/response, known limitations.
-- [ ] **BE-5.3 AI_USAGE.md:** AI tools yang dipakai + 1–2 contoh prompt bagian krusial (checkout & pengurangan stok).
+- [x] **BE-5.2 README.md:** overview, tech stack + alasan, cara menjalankan (`composer install`, salin `.env`, `key:generate`, `migrate --seed`), tabel endpoint + contoh request/response, known limitations.
+- [x] **BE-5.3 AI_USAGE.md:** AI tools yang dipakai + 1–2 contoh prompt bagian krusial (checkout & pengurangan stok).
 - [ ] **BE-5.4 *(Nilai plus)*:** deploy backend (Railway/Render) dan frontend (Vercel).
 
 ---
