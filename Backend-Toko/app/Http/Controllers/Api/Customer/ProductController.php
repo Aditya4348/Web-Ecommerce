@@ -39,17 +39,7 @@ class ProductController extends Controller
             ->paginate($limit)
             ->withQueryString();
 
-        return response()->json([
-            'data' => ProductResource::collection($products->getCollection())->resolve($request),
-            'meta' => [
-                'total' => $products->total(),
-                'page' => $products->currentPage(),
-                'limit' => $products->perPage(),
-                'totalPages' => $products->lastPage(),
-                'hasNextPage' => $products->hasMorePages(),
-                'hasPrevPage' => $products->currentPage() > 1,
-            ],
-        ]);
+        return $this->paginatedResponse($products, ProductResource::class, $request);
     }
 
     /**

@@ -136,20 +136,20 @@ Laravel masih instalasi baru: hanya model `User` + migration bawaan, belum ada `
 ## Sprint 4 — Admin
 
 ### BE-4.1 Auth Admin
-- [ ] `POST /api/admin/login` → token Sanctum; `POST /api/admin/logout`; `GET /api/admin/me`.
-- [ ] Middleware `admin` (cek `is_admin`); semua `/api/admin/*` memakai `auth:sanctum` + `admin`.
+- [x] `POST /api/admin/login` → token Sanctum; `POST /api/admin/logout`; `GET /api/admin/me`.
+- [x] Middleware `admin` (cek `is_admin`); semua `/api/admin/*` memakai `auth:sanctum` + `admin`.
 
 ### BE-4.2 CRUD Produk
-- [ ] `GET /api/admin/products` (termasuk nonaktif), `POST`, `GET {id}`, `PUT/PATCH {id}`, `DELETE {id}` (soft delete).
-- [ ] Validasi `StoreProductRequest` / `UpdateProductRequest`: sku unik, harga ≥ 0, `sale_price` < `base_price`, stok ≥ 0, `category_id` harus ada.
-- [ ] Spesifikasi dikirim bersama produk saat create/update: `specifications: [{ spec_label, spec_value, display_order? }]`; saat update, daftar spesifikasi lama diganti (sync) di dalam transaksi.
-- [ ] Validasi spesifikasi: `specifications` array opsional, `spec_label` & `spec_value` wajib string maks 100/255.
-- [ ] *(Opsional)* CRUD kategori.
+- [x] `GET /api/admin/products` (termasuk nonaktif), `POST`, `GET {id}`, `PUT/PATCH {id}`, `DELETE {id}` (soft delete).
+- [x] Validasi `StoreProductRequest` / `UpdateProductRequest`: sku unik, harga ≥ 0, `sale_price` < `base_price`, stok ≥ 0, `category_id` harus ada.
+- [x] Spesifikasi dikirim bersama produk saat create/update: `specifications: [{ spec_label, spec_value, display_order? }]`; saat update, daftar spesifikasi lama diganti (sync) di dalam transaksi.
+- [x] Validasi spesifikasi: `specifications` array opsional, `spec_label` & `spec_value` wajib string maks 100/255.
+- [ ] *(Opsional)* CRUD kategori. *(belum dikerjakan)*
 
 ### BE-4.3 Order (Admin)
-- [ ] `GET /api/admin/orders`: filter status, cari nomor order/nama pembeli, pagination.
-- [ ] `GET /api/admin/orders/{id}`: detail order + item.
-- [ ] *(Opsional)* `PATCH /api/admin/orders/{id}/status`; jika dibatalkan, stok dikembalikan dalam transaksi.
+- [x] `GET /api/admin/orders`: filter status, cari nomor order/nama pembeli, pagination.
+- [x] `GET /api/admin/orders/{id}`: detail order + item.
+- [x] *(Opsional)* `PATCH /api/admin/orders/{id}/status`; jika dibatalkan, stok dikembalikan dalam transaksi.
 
 **Selesai jika:** tanpa token → 401, bukan admin → 403, CRUD berjalan sesuai aturan validasi.
 
@@ -181,6 +181,7 @@ Laravel masih instalasi baru: hanya model `User` + migration bawaan, belum ada `
 | GET / PUT / PATCH / DELETE | `/api/admin/products/{id}` | Admin |
 | GET | `/api/admin/orders` | Admin |
 | GET | `/api/admin/orders/{id}` | Admin |
+| PATCH | `/api/admin/orders/{id}/status` | Admin |
 
 ## Urutan Pengerjaan
 1. Sprint 1 → 2: katalog di frontend bisa langsung memakai data dari Laravel.

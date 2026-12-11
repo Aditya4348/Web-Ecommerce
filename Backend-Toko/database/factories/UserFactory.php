@@ -34,6 +34,14 @@ class UserFactory extends Factory
     }
 
     /**
+     * Indicate that the user is an admin (is_admin tidak mass-assignable, jadi via afterMaking).
+     */
+    public function admin(): static
+    {
+        return $this->afterMaking(fn (User $user) => $user->is_admin = true);
+    }
+
+    /**
      * Indicate that the model's email address should be unverified.
      */
     public function unverified(): static
