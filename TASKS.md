@@ -10,6 +10,15 @@ Study Case: **"MiniShop" — Product Catalog & Cart**
 - Admin login memakai **token Sanctum**; pembeli tidak perlu login.
 - ID memakai **UUID** (sesuai tipe `id: string` di frontend).
 
+## Struktur Folder Backend (pemisahan Customer/Publik vs Admin)
+| Jenis | Customer / Publik | Admin |
+|---|---|---|
+| Controller | `app/Http/Controllers/Api/Customer/` | `app/Http/Controllers/Api/Admin/` |
+| Resource | `app/Http/Resources/Customer/` | `app/Http/Resources/Admin/` |
+| Request | `app/Http/Requests/Customer/` | `app/Http/Requests/Admin/` |
+
+Endpoint publik (Sprint 2–3) memakai folder `Customer`; endpoint `/api/admin/*` (Sprint 4) memakai folder `Admin`.
+
 ## Kondisi Awal Backend
 Laravel masih instalasi baru: hanya model `User` + migration bawaan, belum ada `routes/api.php`, Sanctum, maupun tabel produk.
 

@@ -1,10 +1,10 @@
 <?php
 
-namespace App\Http\Controllers\Api;
+namespace App\Http\Controllers\Api\Customer;
 
 use App\Http\Controllers\Controller;
-use App\Http\Requests\ProductIndexRequest;
-use App\Http\Resources\ProductResource;
+use App\Http\Requests\Customer\ProductIndexRequest;
+use App\Http\Resources\Customer\ProductResource;
 use App\Models\Product;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
