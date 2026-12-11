@@ -85,9 +85,9 @@ Laravel masih instalasi baru: hanya model `User` + migration bawaan, belum ada `
 **Selesai jika:** admin bisa login, tambah/edit/hapus produk (termasuk spesifikasi), serta melihat list & detail order.
 
 ### FE-7. Responsive & Pengecekan Akhir
-- [ ] Cek tampilan mobile/tablet untuk katalog, detail, cart, checkout, konfirmasi, dan admin (tabel admin bisa scroll horizontal di mobile).
-- [ ] `npm run lint` & `npm run build` lolos.
-- [ ] Perbarui `torin-store/README.md` (masih template Vite): cara menjalankan, env, dan halaman yang tersedia.
+- [x] Cek tampilan mobile/tablet untuk katalog, detail, cart, checkout, konfirmasi, dan admin (tabel admin bisa scroll horizontal di mobile).
+- [x] `npm run lint` & `npm run build` lolos.
+- [x] Perbarui `torin-store/README.md` (masih template Vite): cara menjalankan, env, dan halaman yang tersedia.
 
 ---
 
@@ -125,6 +125,7 @@ Laravel masih instalasi baru: hanya model `User` + migration bawaan, belum ada `
 - [x] `CategorySeeder`: 4–5 kategori.
 - [x] `ProductSeeder`: 10–15 produk, gambar URL dummy (mis. picsum), stok bervariasi — minimal 1 produk stok 0 dan 1 produk stok kecil (1–2).
 - [x] Setiap produk diberi 3–5 spesifikasi (mis. Material, Berat, Dimensi, Garansi) lewat `ProductSpecFactory`.
+- [x] `ProductImageSeeder`: galeri 3 gambar per produk (urut `display_order`, gambar pertama `is_primary` = `image_url` produk).
 - [x] `AdminSeeder`: 1 akun admin, kredensial dari `.env` (didokumentasikan di `.env.example`), bukan hardcode.
 
 **Selesai jika:** setelah `migrate:fresh --seed` katalog langsung berisi data.

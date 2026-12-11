@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Plus, Check, Heart, Star } from "lucide-react";
+import { Plus, Check, Heart, Star, ImageOff } from "lucide-react";
 import type { Product } from "../types";
 import { formatRupiah } from "../utils/formatters";
 import { useCart } from "../hooks/useCart";
@@ -48,12 +48,18 @@ export const ProductCard: React.FC<ProductCardProps> = ({
     >
       {/* Top Image Container */}
       <div className="relative aspect-4/3 bg-neutral-100 overflow-hidden">
-        <img
-          src={product.images?.[0]?.image_url}
-          alt={product.name}
-          loading="lazy"
-          className="w-full h-full object-cover object-center group-hover:scale-103 transition-transform duration-500 ease-out"
-        />
+        {product.images?.[0]?.image_url ? (
+          <img
+            src={product.images[0].image_url}
+            alt={product.name}
+            loading="lazy"
+            className="w-full h-full object-cover object-center group-hover:scale-103 transition-transform duration-500 ease-out"
+          />
+        ) : (
+          <div className="w-full h-full flex items-center justify-center text-neutral-300" aria-label="Tidak ada gambar">
+            <ImageOff className="w-8 h-8" />
+          </div>
+        )}
 
         {/* Badges Overlay */}
         <div className="absolute top-2.5 left-2.5 flex flex-col gap-1 items-start z-10 pointer-events-none">

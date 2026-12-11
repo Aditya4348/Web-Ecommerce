@@ -2,8 +2,10 @@
 
 use App\Models\Category;
 use App\Models\Product;
+use App\Models\ProductImage;
 use App\Models\User;
 use Database\Seeders\DatabaseSeeder;
+use Database\Seeders\ProductImageSeeder;
 use Database\Seeders\ProductSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
@@ -74,4 +76,33 @@ test('seeder can run twice without duplicating data', function () {
     expect(Category::count())->toBe(5)
         ->and(Product::count())->toBe(count(ProductSeeder::PRODUCTS))
         ->and(User::where('is_admin', true)->count())->toBe(1);
+});
+
+test('every seeded product has an ordered gallery with one primary image', function () {
+    $this->seed(DatabaseSeeder::class);
+
+    Product::with('images')->get()->each(function (Product $product) {
+        expect($product->images)->toHaveCount(ProductImageSeeder::IMAGES_PER_PRODUCT)
+            ->and($product->images->pluck('display_order')->all())->toBe([1, 2, 3])
+            ->and($product->images->where('is_primary', true))->toHaveCount(1)
+            ->and($product->images->first()->image_url)->toBe($product->image_url)
+            ->and($product->images->pluck('image_url')->unique())->toHaveCount(ProductImageSeeder::IMAGES_PER_PRODUCT);
+    });
+});
+
+test('product image seeder does not duplicate images when run twice', function () {
+    $this->seed(DatabaseSeeder::class);
+    $this->seed(ProductImageSeeder::class);
+
+    expect(ProductImage::count())->toBe(Product::count() * ProductImageSeeder::IMAGES_PER_PRODUCT);
+});
+
+test('seeded gallery is returned by the product detail api', function () {
+    $this->seed(DatabaseSeeder::class);
+    $product = Product::first();
+
+    $this->getJson("/api/products/{$product->id}")
+        ->assertOk()
+        ->assertJsonCount(ProductImageSeeder::IMAGES_PER_PRODUCT, 'images')
+        ->assertJsonPath('images.0.is_primary', true);
 });

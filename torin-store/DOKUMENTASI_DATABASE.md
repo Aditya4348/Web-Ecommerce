@@ -201,5 +201,5 @@ Kolom UNIQUE (`categories.slug`, `products.sku`, `orders.order_number`) otomatis
 
 `php artisan migrate:fresh --seed` mengisi:
 * 5 kategori,
-* 12 produk (stok bervariasi, termasuk stok 0 dan stok 1–2, sebagian sedang diskon), masing-masing 3–5 spesifikasi,
+* 12 produk (stok bervariasi, termasuk stok 0 dan stok 1–2, sebagian sedang diskon), masing-masing 3–5 spesifikasi dan galeri 3 gambar (`ProductImageSeeder`, gambar pertama = gambar utama),
 * 1 akun admin dari `ADMIN_EMAIL` / `ADMIN_PASSWORD` di `.env`.

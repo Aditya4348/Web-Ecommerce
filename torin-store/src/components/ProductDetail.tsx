@@ -10,7 +10,8 @@ import {
   ShieldCheck, 
   RotateCcw,
   Share2,
-  Heart
+  Heart,
+  ImageOff
 } from 'lucide-react';
 import type {
   Product,
@@ -39,7 +40,7 @@ function toProductDetailView(product: ProductDetailData): ProductDetailView {
     name: product.name,
     category: product.category,
     price: product.sale_price ?? product.base_price,
-    originalPrice: product.base_price,
+    originalPrice: product.sale_price != null ? product.base_price : undefined,
     image: product.images[0]?.image_url ?? '',
     gallery: product.images.map((image) => image.image_url),
     isNew: Boolean(product.is_new),
@@ -163,11 +164,17 @@ export const ProductDetail: React.FC<ProductDetailProps> = ({
           <div className="lg:col-span-7 space-y-4">
             {/* Main Stage Image */}
             <div className="relative aspect-4/3 rounded-3xl overflow-hidden bg-white border border-neutral-200/80 shadow-xs">
-              <img
-                src={selectedImage}
-                alt={product.name}
-                className="w-full h-full object-cover object-center"
-              />
+              {selectedImage ? (
+                <img
+                  src={selectedImage}
+                  alt={product.name}
+                  className="w-full h-full object-cover object-center"
+                />
+              ) : (
+                <div className="w-full h-full flex items-center justify-center text-neutral-300" aria-label="Tidak ada gambar">
+                  <ImageOff className="w-12 h-12" />
+                </div>
+              )}
 
               {/* Status Badge */}
               <div className="absolute top-4 left-4 flex gap-2">
